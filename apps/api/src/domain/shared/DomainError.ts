@@ -20,7 +20,9 @@ export class DomainError extends Error {
 
   static validation(issues: ValidationIssue[]): DomainError {
     const first = issues[0];
-    const summary = first ? `${first.message}${issues.length > 1 ? ` (+${issues.length - 1})` : ''}` : 'Dados inválidos.';
+    const summary = first
+      ? `${first.message}${issues.length > 1 ? ` (+${issues.length - 1})` : ''}`
+      : 'Dados inválidos.';
     return new DomainError('VALIDATION', summary, { issues });
   }
 

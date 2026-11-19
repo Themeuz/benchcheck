@@ -13,10 +13,17 @@ afterEach(async () => {
 });
 
 async function createPublishedProfile(): Promise<ProfileDto> {
-  const created = await t.app.inject({ method: 'POST', url: '/api/profiles', payload: sampleDocument() });
+  const created = await t.app.inject({
+    method: 'POST',
+    url: '/api/profiles',
+    payload: sampleDocument(),
+  });
   expect(created.statusCode).toBe(201);
   const profile = created.json<ProfileDto>();
-  const published = await t.app.inject({ method: 'POST', url: `/api/profiles/${profile.id}/publish` });
+  const published = await t.app.inject({
+    method: 'POST',
+    url: `/api/profiles/${profile.id}/publish`,
+  });
   expect(published.statusCode).toBe(200);
   return published.json<ProfileDto>();
 }
@@ -40,17 +47,26 @@ describe('Perfis', () => {
     expect(profile.version).toBe(1);
     expect(profile.hasUnpublishedChanges).toBe(false);
 
-    const list = (await t.app.inject({ method: 'GET', url: '/api/profiles' })).json<ProfileSummaryDto[]>();
+    const list = (await t.app.inject({ method: 'GET', url: '/api/profiles' })).json<
+      ProfileSummaryDto[]
+    >();
     expect(list).toHaveLength(1);
     expect(list[0]!.itemCount).toBe(4);
 
     const doc = { ...sampleDocument(), name: 'Empresa X — Matriz' };
     doc.variables[1]!.value = null as unknown as string; // mantém o segredo atual
-    const updated = await t.app.inject({ method: 'PUT', url: `/api/profiles/${profile.id}`, payload: doc });
+    const updated = await t.app.inject({
+      method: 'PUT',
+      url: `/api/profiles/${profile.id}`,
+      payload: doc,
+    });
     expect(updated.statusCode).toBe(200);
     expect(updated.json<ProfileDto>().hasUnpublishedChanges).toBe(true);
 
-    const secret = await t.app.inject({ method: 'GET', url: `/api/profiles/${profile.id}/secrets/adminPassword` });
+    const secret = await t.app.inject({
+      method: 'GET',
+      url: `/api/profiles/${profile.id}/secrets/adminPassword`,
+    });
     expect(secret.json()).toEqual({ key: 'adminPassword', value: 'S3nh@Forte!' });
 
     const v2 = await t.app.inject({ method: 'POST', url: `/api/profiles/${profile.id}/publish` });
@@ -64,7 +80,11 @@ describe('Perfis', () => {
     expect(adminVar.value).toBeNull();
     expect(adminVar.hasValue).toBe(true);
 
-    const rawVar = t.db.select().from(profileVariables).all().find((v) => v.key === 'adminPassword')!;
+    const rawVar = t.db
+      .select()
+      .from(profileVariables)
+      .all()
+      .find((v) => v.key === 'adminPassword')!;
     expect(rawVar.value).toMatch(/^enc:v1:/);
     expect(rawVar.value).not.toContain('S3nh@Forte!');
 
@@ -74,12 +94,19 @@ describe('Perfis', () => {
 
   it('exporta YAML sem segredos e importa de volta', async () => {
     const profile = await createPublishedProfile();
-    const exported = await t.app.inject({ method: 'GET', url: `/api/profiles/${profile.id}/export` });
+    const exported = await t.app.inject({
+      method: 'GET',
+      url: `/api/profiles/${profile.id}/export`,
+    });
     expect(exported.statusCode).toBe(200);
     expect(exported.body).toContain('schema: benchcheck/profile@1');
     expect(exported.body).not.toContain('S3nh@Forte!');
 
-    const imported = await t.app.inject({ method: 'POST', url: '/api/profiles/import', payload: { yaml: exported.body } });
+    const imported = await t.app.inject({
+      method: 'POST',
+      url: '/api/profiles/import',
+      payload: { yaml: exported.body },
+    });
     expect(imported.statusCode).toBe(201);
     const copy = imported.json<ProfileDto>();
     expect(copy.id).not.toBe(profile.id);
@@ -89,7 +116,11 @@ describe('Perfis', () => {
 
   it('retorna 400 com detalhes para documento inválido', async () => {
     const doc = sampleDocument();
-    doc.categories[0]!.items[1]!.visibleWhen = { op: 'answerIs', itemId: 'nao-existe', optionId: 'x' };
+    doc.categories[0]!.items[1]!.visibleWhen = {
+      op: 'answerIs',
+      itemId: 'nao-existe',
+      optionId: 'x',
+    };
     const res = await t.app.inject({ method: 'POST', url: '/api/profiles', payload: doc });
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe('VALIDATION');
@@ -108,13 +139,18 @@ describe('Perfis', () => {
       payload: { archived: true },
     });
     expect(archived.json<ProfileDto>().status).toBe('archived');
-    const list = (await t.app.inject({ method: 'GET', url: '/api/profiles' })).json<ProfileSummaryDto[]>();
+    const list = (await t.app.inject({ method: 'GET', url: '/api/profiles' })).json<
+      ProfileSummaryDto[]
+    >();
     expect(list).toHaveLength(0);
   });
 
   it('duplica um perfil mantendo o conteúdo', async () => {
     const profile = await createPublishedProfile();
-    const res = await t.app.inject({ method: 'POST', url: `/api/profiles/${profile.id}/duplicate` });
+    const res = await t.app.inject({
+      method: 'POST',
+      url: `/api/profiles/${profile.id}/duplicate`,
+    });
     const copy = res.json<ProfileDto>();
     expect(copy.name).toBe('Empresa X (cópia)');
     expect(copy.version).toBe(0);
@@ -124,7 +160,11 @@ describe('Perfis', () => {
 
 describe('Atendimentos (double checking)', () => {
   it('exige perfil publicado', async () => {
-    const created = await t.app.inject({ method: 'POST', url: '/api/profiles', payload: sampleDocument() });
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/profiles',
+      payload: sampleDocument(),
+    });
     const res = await t.app.inject({
       method: 'POST',
       url: '/api/executions',
@@ -136,15 +176,24 @@ describe('Atendimentos (double checking)', () => {
   it('fluxo completo: decisão → condicionais → crítico bloqueia → conclusão → relatório', async () => {
     const profile = await createPublishedProfile();
     let exec = await startExecution(profile.id);
-    expect(exec.asset).toEqual({ hostname: 'NB-0042', assetTag: 'PAT-42', serialNumber: null, model: null });
+    expect(exec.asset).toEqual({
+      hostname: 'NB-0042',
+      assetTag: 'PAT-42',
+      serialNumber: null,
+      model: null,
+    });
     expect(exec.items['install-pro']!.visible).toBe(false);
     expect(exec.progress.total).toBe(2);
 
-    exec = (await patchItem(exec.id, 'license', { action: 'answer', optionId: 'no' })).json<ExecutionDto>();
+    exec = (
+      await patchItem(exec.id, 'license', { action: 'answer', optionId: 'no' })
+    ).json<ExecutionDto>();
     expect(exec.items['install-home']!.visible).toBe(true);
     expect(exec.items['install-pro']!.visible).toBe(false);
 
-    exec = (await patchItem(exec.id, 'license', { action: 'answer', optionId: 'yes' })).json<ExecutionDto>();
+    exec = (
+      await patchItem(exec.id, 'license', { action: 'answer', optionId: 'yes' })
+    ).json<ExecutionDto>();
     expect(exec.progress.pendingCriticalItemIds).toEqual(['install-pro']);
 
     const blocked = await t.app.inject({
@@ -159,7 +208,9 @@ describe('Atendimentos (double checking)', () => {
     expect(hidden.statusCode).toBe(422);
 
     await patchItem(exec.id, 'install-pro', { action: 'check', checked: true });
-    exec = (await patchItem(exec.id, 'local-admin', { action: 'check', checked: true })).json<ExecutionDto>();
+    exec = (
+      await patchItem(exec.id, 'local-admin', { action: 'check', checked: true })
+    ).json<ExecutionDto>();
     expect(exec.progress.percent).toBe(100);
 
     const noted = await t.app.inject({
@@ -187,7 +238,10 @@ describe('Atendimentos (double checking)', () => {
       'completed',
     ]);
 
-    const report = await t.app.inject({ method: 'GET', url: `/api/executions/${exec.id}/report.md` });
+    const report = await t.app.inject({
+      method: 'GET',
+      url: `/api/executions/${exec.id}/report.md`,
+    });
     expect(report.statusCode).toBe(200);
     expect(report.body).toContain('# Relatório de formatação — NB-0042');
     expect(report.body).toContain('✅ Instalar Windows 11 Pro **[CRÍTICO]**');
@@ -207,11 +261,16 @@ describe('Atendimentos (double checking)', () => {
     await t.app.inject({ method: 'PUT', url: `/api/profiles/${profile.id}`, payload: doc });
     await t.app.inject({ method: 'POST', url: `/api/profiles/${profile.id}/publish` });
 
-    const reloaded = (await t.app.inject({ method: 'GET', url: `/api/executions/${exec.id}` })).json<ExecutionDto>();
+    const reloaded = (
+      await t.app.inject({ method: 'GET', url: `/api/executions/${exec.id}` })
+    ).json<ExecutionDto>();
     expect(reloaded.profileVersion).toBe(1);
     expect(reloaded.snapshot.categories[1]!.items[0]!.title).toBe('Criar usuário local admin');
 
-    const secret = await t.app.inject({ method: 'GET', url: `/api/executions/${exec.id}/secrets/adminPassword` });
+    const secret = await t.app.inject({
+      method: 'GET',
+      url: `/api/executions/${exec.id}/secrets/adminPassword`,
+    });
     expect(secret.json().value).toBe('S3nh@Forte!');
   });
 
@@ -231,7 +290,9 @@ describe('Atendimentos (double checking)', () => {
 
     const all = (await t.app.inject({ method: 'GET', url: '/api/executions' })).json<unknown[]>();
     expect(all).toHaveLength(2);
-    const bySerial = (await t.app.inject({ method: 'GET', url: '/api/executions?search=SN99' })).json<unknown[]>();
+    const bySerial = (
+      await t.app.inject({ method: 'GET', url: '/api/executions?search=SN99' })
+    ).json<unknown[]>();
     expect(bySerial).toHaveLength(1);
     const running = (
       await t.app.inject({ method: 'GET', url: '/api/executions?status=in_progress' })

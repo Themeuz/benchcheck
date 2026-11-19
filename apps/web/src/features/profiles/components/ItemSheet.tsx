@@ -47,15 +47,29 @@ export function ItemSheet({
   const changeKind = (kind: ItemKind) =>
     set({
       kind,
-      options: kind === 'decision' && item.options.length < 2 ? [{ id: newId(), label: 'Sim' }, { id: newId(), label: 'Não' }] : item.options,
-      input: kind === 'input' ? (item.input ?? { label: 'Valor', placeholder: '', pattern: null }) : item.input,
+      options:
+        kind === 'decision' && item.options.length < 2
+          ? [
+              { id: newId(), label: 'Sim' },
+              { id: newId(), label: 'Não' },
+            ]
+          : item.options,
+      input:
+        kind === 'input'
+          ? (item.input ?? { label: 'Valor', placeholder: '', pattern: null })
+          : item.input,
       isGate: kind === 'info' ? false : item.isGate,
       severity: kind === 'info' ? 'normal' : item.severity,
     });
 
-  const insertVariable = (key: string) => set({ instructions: `${item.instructions}${item.instructions && !item.instructions.endsWith(' ') ? ' ' : ''}{{${key}}}` });
+  const insertVariable = (key: string) =>
+    set({
+      instructions: `${item.instructions}${item.instructions && !item.instructions.endsWith(' ') ? ' ' : ''}{{${key}}}`,
+    });
 
-  const valid = item.title.trim().length > 0 && (item.kind !== 'decision' || item.options.filter((o) => o.label.trim()).length >= 2);
+  const valid =
+    item.title.trim().length > 0 &&
+    (item.kind !== 'decision' || item.options.filter((o) => o.label.trim()).length >= 2);
 
   return (
     <Sheet
@@ -69,8 +83,14 @@ export function ItemSheet({
               Excluir item
             </Button>
           )}
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button variant="primary" disabled={!valid} onClick={() => onSave({ ...item, options: item.options.filter((o) => o.label.trim()) })}>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!valid}
+            onClick={() => onSave({ ...item, options: item.options.filter((o) => o.label.trim()) })}
+          >
             {isNew ? 'Adicionar' : 'Aplicar'}
           </Button>
         </>
@@ -83,7 +103,10 @@ export function ItemSheet({
             size="sm"
             value={item.kind}
             onChange={changeKind}
-            options={(['task', 'decision', 'input', 'info'] as const).map((k) => ({ value: k, label: KIND_LABEL[k] }))}
+            options={(['task', 'decision', 'input', 'info'] as const).map((k) => ({
+              value: k,
+              label: KIND_LABEL[k],
+            }))}
           />
           <p className="footnote">{KIND_HELP[item.kind]}</p>
         </Section>
@@ -91,7 +114,11 @@ export function ItemSheet({
         <Section title="Conteúdo">
           <TextField
             label={item.kind === 'decision' ? 'Pergunta' : 'Título'}
-            placeholder={item.kind === 'decision' ? 'Há licença Windows Pro na BIOS/etiqueta?' : 'Ingressar no domínio {{domain}}'}
+            placeholder={
+              item.kind === 'decision'
+                ? 'Há licença Windows Pro na BIOS/etiqueta?'
+                : 'Ingressar no domínio {{domain}}'
+            }
             value={item.title}
             onChange={(e) => set({ title: e.target.value })}
           />
@@ -130,7 +157,13 @@ export function ItemSheet({
                     aria-label={`Opção ${i + 1}`}
                     value={o.label}
                     containerClassName="flex-1"
-                    onChange={(e) => set({ options: item.options.map((x) => (x.id === o.id ? { ...x, label: e.target.value } : x)) })}
+                    onChange={(e) =>
+                      set({
+                        options: item.options.map((x) =>
+                          x.id === o.id ? { ...x, label: e.target.value } : x,
+                        ),
+                      })
+                    }
                   />
                   <Button
                     variant="ghost"
@@ -142,7 +175,13 @@ export function ItemSheet({
                 </div>
               ))}
             </div>
-            <Button variant="plain" size="sm" icon="plus" className="-ml-2" onClick={() => set({ options: [...item.options, { id: newId(), label: '' }] })}>
+            <Button
+              variant="plain"
+              size="sm"
+              icon="plus"
+              className="-ml-2"
+              onClick={() => set({ options: [...item.options, { id: newId(), label: '' }] })}
+            >
               Adicionar opção
             </Button>
           </Section>
@@ -150,8 +189,17 @@ export function ItemSheet({
 
         {item.kind === 'input' && item.input && (
           <Section title="Campo">
-            <TextField label="Rótulo" value={item.input.label} onChange={(e) => set({ input: { ...item.input!, label: e.target.value } })} />
-            <TextField label="Exemplo" placeholder="EX-NB-0000" value={item.input.placeholder} onChange={(e) => set({ input: { ...item.input!, placeholder: e.target.value } })} />
+            <TextField
+              label="Rótulo"
+              value={item.input.label}
+              onChange={(e) => set({ input: { ...item.input!, label: e.target.value } })}
+            />
+            <TextField
+              label="Exemplo"
+              placeholder="EX-NB-0000"
+              value={item.input.placeholder}
+              onChange={(e) => set({ input: { ...item.input!, placeholder: e.target.value } })}
+            />
             <TextField
               label="Formato obrigatório (expressão regular, opcional)"
               placeholder="^EX-(NB|DT)-\d{4}$"
@@ -192,7 +240,11 @@ export function ItemSheet({
         )}
 
         <Section title="Quando aparece">
-          <ConditionEditor value={item.visibleWhen} decisions={decisions.filter((d) => d.id !== item.id)} onChange={(visibleWhen) => set({ visibleWhen })} />
+          <ConditionEditor
+            value={item.visibleWhen}
+            decisions={decisions.filter((d) => d.id !== item.id)}
+            onChange={(visibleWhen) => set({ visibleWhen })}
+          />
         </Section>
 
         <Section title="Links e caminhos">
@@ -203,19 +255,42 @@ export function ItemSheet({
                 placeholder="Instalador da VPN"
                 value={a.label}
                 containerClassName="w-2/5"
-                onChange={(e) => set({ attachments: item.attachments.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })}
+                onChange={(e) =>
+                  set({
+                    attachments: item.attachments.map((x, j) =>
+                      j === i ? { ...x, label: e.target.value } : x,
+                    ),
+                  })
+                }
               />
               <TextField
                 aria-label="Caminho ou URL"
                 placeholder="\\servidor\ti\vpn"
                 value={a.url}
                 containerClassName="flex-1"
-                onChange={(e) => set({ attachments: item.attachments.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })}
+                onChange={(e) =>
+                  set({
+                    attachments: item.attachments.map((x, j) =>
+                      j === i ? { ...x, url: e.target.value } : x,
+                    ),
+                  })
+                }
               />
-              <Button variant="ghost" icon="x" aria-label="Remover link" onClick={() => set({ attachments: item.attachments.filter((_, j) => j !== i) })} />
+              <Button
+                variant="ghost"
+                icon="x"
+                aria-label="Remover link"
+                onClick={() => set({ attachments: item.attachments.filter((_, j) => j !== i) })}
+              />
             </div>
           ))}
-          <Button variant="plain" size="sm" icon="plus" className="-ml-2" onClick={() => set({ attachments: [...item.attachments, { label: '', url: '' }] })}>
+          <Button
+            variant="plain"
+            size="sm"
+            icon="plus"
+            className="-ml-2"
+            onClick={() => set({ attachments: [...item.attachments, { label: '', url: '' }] })}
+          >
             Adicionar link
           </Button>
         </Section>

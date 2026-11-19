@@ -33,7 +33,14 @@ export function CheckCircle({
         disabled && 'cursor-not-allowed opacity-40',
       )}
     >
-      {checked && <Icon name="check" size={16} strokeWidth={2.6} className="animate-[pop_320ms_var(--ease-spring)]" />}
+      {checked && (
+        <Icon
+          name="check"
+          size={16}
+          strokeWidth={2.6}
+          className="animate-[pop_320ms_var(--ease-spring)]"
+        />
+      )}
     </button>
   );
 }

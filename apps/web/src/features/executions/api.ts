@@ -16,7 +16,8 @@ export const executionKeys = {
 
 export function useExecutions(filter: ListExecutionsQuery) {
   const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(filter)) if (v !== undefined && v !== '') params.set(k, String(v));
+  for (const [k, v] of Object.entries(filter))
+    if (v !== undefined && v !== '') params.set(k, String(v));
   return useQuery({
     queryKey: executionKeys.list(filter),
     queryFn: () => api.get<ExecutionSummaryDto[]>(`/api/executions?${params.toString()}`),
@@ -43,7 +44,9 @@ function useExecutionMutation<TVars>(fn: (vars: TVars) => Promise<ExecutionDto>)
 }
 
 export const useStartExecution = () =>
-  useExecutionMutation((input: StartExecutionInput) => api.post<ExecutionDto>('/api/executions', input));
+  useExecutionMutation((input: StartExecutionInput) =>
+    api.post<ExecutionDto>('/api/executions', input),
+  );
 
 /**
  * Atualização de item com UI otimista: o estado local muda na hora;
@@ -60,9 +63,17 @@ export function useUpdateItem(executionId: string) {
       const previous = qc.getQueryData<ExecutionDto>(key);
       if (previous?.items[itemId]) {
         const item = { ...previous.items[itemId] };
-        if (command.action === 'check') Object.assign(item, { checked: command.checked, resolved: command.checked, notApplicableReason: null });
+        if (command.action === 'check')
+          Object.assign(item, {
+            checked: command.checked,
+            resolved: command.checked,
+            notApplicableReason: null,
+          });
         if (command.action === 'answer') Object.assign(item, { answerOptionId: command.optionId });
-        qc.setQueryData<ExecutionDto>(key, { ...previous, items: { ...previous.items, [itemId]: item } });
+        qc.setQueryData<ExecutionDto>(key, {
+          ...previous,
+          items: { ...previous.items, [itemId]: item },
+        });
       }
       return { previous };
     },
@@ -87,7 +98,9 @@ export const useCompleteExecution = (executionId: string) =>
   );
 
 export const useAbortExecution = (executionId: string) =>
-  useExecutionMutation((reason: string) => api.post<ExecutionDto>(`/api/executions/${executionId}/abort`, { reason }));
+  useExecutionMutation((reason: string) =>
+    api.post<ExecutionDto>(`/api/executions/${executionId}/abort`, { reason }),
+  );
 
 export const revealExecutionSecret = (id: string, key: string) =>
   api.get<SecretValueDto>(`/api/executions/${id}/secrets/${key}`).then((r) => r.value);

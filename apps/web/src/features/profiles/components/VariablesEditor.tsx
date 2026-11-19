@@ -15,7 +15,9 @@ const toKey = (label: string) =>
     .replace(/[^a-zA-Z0-9 ]/g, '')
     .trim()
     .split(/\s+/)
-    .map((w, i) => (i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+    .map((w, i) =>
+      i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(),
+    )
     .join('')
     .replace(/^[^a-zA-Z]+/, '')
     .slice(0, 40);
@@ -46,7 +48,12 @@ export function VariablesEditor({
           variant="plain"
           size="sm"
           icon="plus"
-          onClick={() => onChange([...variables, { key: '', label: '', isSecret: false, value: '', hasValue: false }])}
+          onClick={() =>
+            onChange([
+              ...variables,
+              { key: '', label: '', isSecret: false, value: '', hasValue: false },
+            ])
+          }
         >
           Adicionar variável
         </Button>
@@ -55,7 +62,8 @@ export function VariablesEditor({
     >
       {variables.length === 0 ? (
         <p className="px-4 py-4 text-[14px] text-ink-2">
-          Nenhuma variável. Cadastre aqui o domínio, o IP da impressora ou a senha do admin local para reutilizar nas instruções.
+          Nenhuma variável. Cadastre aqui o domínio, o IP da impressora ou a senha do admin local
+          para reutilizar nas instruções.
         </p>
       ) : (
         <div className="divide-y divide-hairline">
@@ -68,7 +76,10 @@ export function VariablesEditor({
           {variables.map((v, index) => {
             const keepsSecret = v.isSecret && v.value === null;
             return (
-              <div key={index} className="grid grid-cols-2 gap-2 px-4 py-2.5 sm:grid-cols-[1.2fr_1fr_1.4fr_104px] sm:items-center">
+              <div
+                key={index}
+                className="grid grid-cols-2 gap-2 px-4 py-2.5 sm:grid-cols-[1.2fr_1fr_1.4fr_104px] sm:items-center"
+              >
                 <input
                   aria-label="Nome da variável"
                   placeholder="Domínio AD"
@@ -81,20 +92,32 @@ export function VariablesEditor({
                   }}
                 />
                 <div className="relative">
-                  <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 font-mono text-[13px] text-ink-3">{'{{'}</span>
+                  <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 font-mono text-[13px] text-ink-3">
+                    {'{{'}
+                  </span>
                   <input
                     aria-label="Chave"
                     placeholder="domain"
                     className={cn(inputClass, 'px-6 font-mono text-[13px]')}
                     value={v.key}
-                    onChange={(e) => update(index, { key: e.target.value.replace(/[^a-zA-Z0-9_]/g, '') })}
+                    onChange={(e) =>
+                      update(index, { key: e.target.value.replace(/[^a-zA-Z0-9_]/g, '') })
+                    }
                   />
-                  <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-[13px] text-ink-3">{'}}'}</span>
+                  <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-[13px] text-ink-3">
+                    {'}}'}
+                  </span>
                 </div>
                 <input
                   aria-label="Valor"
                   type={v.isSecret && !visible[index] ? 'password' : 'text'}
-                  placeholder={keepsSecret && v.hasValue ? '•••••• guardado' : v.isSecret ? 'Senha ou chave' : 'empresa.local'}
+                  placeholder={
+                    keepsSecret && v.hasValue
+                      ? '•••••• guardado'
+                      : v.isSecret
+                        ? 'Senha ou chave'
+                        : 'empresa.local'
+                  }
                   className={cn(inputClass, 'col-span-2 sm:col-span-1')}
                   value={v.value ?? ''}
                   onChange={(e) => update(index, { value: e.target.value })}
@@ -106,7 +129,11 @@ export function VariablesEditor({
                     size="sm"
                     icon={v.isSecret ? 'lock' : 'key'}
                     className={v.isSecret ? 'text-action' : undefined}
-                    aria-label={v.isSecret ? 'Secreta (clique para tornar comum)' : 'Comum (clique para tornar secreta)'}
+                    aria-label={
+                      v.isSecret
+                        ? 'Secreta (clique para tornar comum)'
+                        : 'Comum (clique para tornar secreta)'
+                    }
                     title={v.isSecret ? 'Secreta' : 'Tornar secreta'}
                     aria-pressed={v.isSecret}
                     onClick={() => update(index, { isSecret: !v.isSecret, value: v.value ?? '' })}
@@ -118,7 +145,8 @@ export function VariablesEditor({
                       icon={visible[index] ? 'eyeOff' : 'eye'}
                       aria-label={visible[index] ? 'Ocultar valor' : 'Mostrar valor'}
                       onClick={async () => {
-                        if (!visible[index] && keepsSecret && v.hasValue) update(index, { value: await onReveal(v.key) });
+                        if (!visible[index] && keepsSecret && v.hasValue)
+                          update(index, { value: await onReveal(v.key) });
                         setVisible((s) => ({ ...s, [index]: !s[index] }));
                       }}
                     />

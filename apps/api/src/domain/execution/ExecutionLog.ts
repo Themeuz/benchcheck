@@ -54,7 +54,8 @@ export class ExecutionLog {
 
   static start(params: StartExecutionParams): ExecutionLog {
     const hostname = params.asset.hostname.trim();
-    if (!hostname) throw DomainError.validation([{ path: 'asset.hostname', message: 'Informe o hostname.' }]);
+    if (!hostname)
+      throw DomainError.validation([{ path: 'asset.hostname', message: 'Informe o hostname.' }]);
     if (params.snapshot.version < 1) {
       throw DomainError.rule('O perfil precisa ser publicado antes de iniciar um atendimento.');
     }
@@ -74,7 +75,12 @@ export class ExecutionLog {
       closingNote: '',
       abortReason: null,
     });
-    log.record('started', null, `Perfil "${params.snapshot.name}" v${params.snapshot.version}`, params.now);
+    log.record(
+      'started',
+      null,
+      `Perfil "${params.snapshot.name}" v${params.snapshot.version}`,
+      params.now,
+    );
     return log;
   }
 
@@ -110,10 +116,18 @@ export class ExecutionLog {
     let detail: string | null = null;
     if (optionId !== null) {
       const option = item.options.find((o) => o.id === optionId);
-      if (!option) throw DomainError.validation([{ path: 'optionId', message: 'Opção inexistente para esta decisão.' }]);
+      if (!option)
+        throw DomainError.validation([
+          { path: 'optionId', message: 'Opção inexistente para esta decisão.' },
+        ]);
       detail = option.label;
     }
-    this.putState({ ...this.stateOf(itemId), answerOptionId: optionId, notApplicableReason: null, updatedAt: now });
+    this.putState({
+      ...this.stateOf(itemId),
+      answerOptionId: optionId,
+      notApplicableReason: null,
+      updatedAt: now,
+    });
     this.record(optionId ? 'answered' : 'answer_cleared', itemId, detail, now);
   }
 
@@ -122,10 +136,18 @@ export class ExecutionLog {
     const normalized = value?.trim() ? value.trim() : null;
     if (normalized && item.input?.pattern && !new RegExp(item.input.pattern).test(normalized)) {
       throw DomainError.validation([
-        { path: 'value', message: `O valor não corresponde ao formato esperado para "${this.titleOf(item.id)}".` },
+        {
+          path: 'value',
+          message: `O valor não corresponde ao formato esperado para "${this.titleOf(item.id)}".`,
+        },
       ]);
     }
-    this.putState({ ...this.stateOf(itemId), inputValue: normalized, notApplicableReason: null, updatedAt: now });
+    this.putState({
+      ...this.stateOf(itemId),
+      inputValue: normalized,
+      notApplicableReason: null,
+      updatedAt: now,
+    });
     this.record(normalized ? 'input_filled' : 'input_cleared', itemId, normalized, now);
   }
 
@@ -134,24 +156,41 @@ export class ExecutionLog {
     const item = this.editableItem(itemId, ['task', 'decision', 'input']);
     const normalized = reason?.trim() ? reason.trim() : null;
     if (normalized && item.severity === 'critical') {
-      throw DomainError.rule(`"${this.titleOf(item.id)}" é crítico e não pode ser marcado como "não se aplica".`);
+      throw DomainError.rule(
+        `"${this.titleOf(item.id)}" é crítico e não pode ser marcado como "não se aplica".`,
+      );
     }
     if (normalized && item.isGate) {
-      throw DomainError.rule(`"${this.titleOf(item.id)}" é um ponto de bloqueio e precisa ser resolvido.`);
+      throw DomainError.rule(
+        `"${this.titleOf(item.id)}" é um ponto de bloqueio e precisa ser resolvido.`,
+      );
     }
     const base = this.stateOf(itemId);
     this.putState(
       normalized
-        ? { ...base, checked: false, answerOptionId: null, inputValue: null, notApplicableReason: normalized, updatedAt: now }
+        ? {
+            ...base,
+            checked: false,
+            answerOptionId: null,
+            inputValue: null,
+            notApplicableReason: normalized,
+            updatedAt: now,
+          }
         : { ...base, notApplicableReason: null, updatedAt: now },
     );
-    this.record(normalized ? 'marked_not_applicable' : 'not_applicable_cleared', itemId, normalized, now);
+    this.record(
+      normalized ? 'marked_not_applicable' : 'not_applicable_cleared',
+      itemId,
+      normalized,
+      now,
+    );
   }
 
   addNote(noteId: string, text: string, itemId: string | null, now: Date): ExecutionNote {
     this.assertInProgress();
     const trimmed = text.trim();
-    if (!trimmed) throw DomainError.validation([{ path: 'text', message: 'A nota não pode ser vazia.' }]);
+    if (!trimmed)
+      throw DomainError.validation([{ path: 'text', message: 'A nota não pode ser vazia.' }]);
     if (itemId && !this.itemIndex.has(itemId)) throw DomainError.notFound('Item', itemId);
     const note: ExecutionNote = { id: noteId, text: trimmed, itemId, createdAt: now };
     this.state = { ...this.state, notes: [...this.state.notes, note] };
@@ -163,7 +202,9 @@ export class ExecutionLog {
     this.assertInProgress();
     const { progress } = this.evaluate();
     if (!progress.canComplete) {
-      const blocking = [...new Set([...progress.pendingCriticalItemIds, ...progress.openGateItemIds])];
+      const blocking = [
+        ...new Set([...progress.pendingCriticalItemIds, ...progress.openGateItemIds]),
+      ];
       const titles = blocking.map((id) => this.titleOf(id));
       throw DomainError.rule(
         `Não é possível concluir: ${blocking.length} item(ns) crítico(s)/bloqueante(s) pendente(s): ${titles.join('; ')}.`,
@@ -183,13 +224,21 @@ export class ExecutionLog {
       completedWithPending: progress.requiresAcknowledgement,
       closingNote: options.closingNote.trim(),
     };
-    this.record('completed', null, progress.requiresAcknowledgement ? 'Concluído com pendências' : null, now);
+    this.record(
+      'completed',
+      null,
+      progress.requiresAcknowledgement ? 'Concluído com pendências' : null,
+      now,
+    );
   }
 
   abort(reason: string, now: Date): void {
     this.assertInProgress();
     const trimmed = reason.trim();
-    if (!trimmed) throw DomainError.validation([{ path: 'reason', message: 'Informe o motivo do cancelamento.' }]);
+    if (!trimmed)
+      throw DomainError.validation([
+        { path: 'reason', message: 'Informe o motivo do cancelamento.' },
+      ]);
     this.state = { ...this.state, status: 'aborted', finishedAt: now, abortReason: trimmed };
     this.record('aborted', null, trimmed, now);
   }
@@ -204,9 +253,12 @@ export class ExecutionLog {
       throw DomainError.rule(`Ação não suportada para itens do tipo "${item.kind}".`);
     }
     const view = this.evaluate().views.get(itemId);
-    if (!view?.visible) throw DomainError.rule(`"${this.titleOf(item.id)}" não se aplica às respostas atuais.`);
+    if (!view?.visible)
+      throw DomainError.rule(`"${this.titleOf(item.id)}" não se aplica às respostas atuais.`);
     if (view.locked) {
-      throw DomainError.rule(`"${this.titleOf(item.id)}" está bloqueado até que o ponto de bloqueio anterior seja resolvido.`);
+      throw DomainError.rule(
+        `"${this.titleOf(item.id)}" está bloqueado até que o ponto de bloqueio anterior seja resolvido.`,
+      );
     }
     return item;
   }
@@ -237,9 +289,17 @@ export class ExecutionLog {
     this.cachedEvaluation = null;
   }
 
-  private record(type: ExecutionEventType, itemId: string | null, detail: string | null, at: Date): void {
+  private record(
+    type: ExecutionEventType,
+    itemId: string | null,
+    detail: string | null,
+    at: Date,
+  ): void {
     const seq = (this.state.events.at(-1)?.seq ?? 0) + 1;
-    this.state = { ...this.state, events: [...this.state.events, { seq, type, itemId, detail, at }] };
+    this.state = {
+      ...this.state,
+      events: [...this.state.events, { seq, type, itemId, detail, at }],
+    };
   }
 
   private assertInProgress(): void {

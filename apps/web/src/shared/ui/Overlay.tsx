@@ -18,7 +18,9 @@ function useOverlayBehavior(open: boolean, onClose: () => void) {
     };
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
-    const focusable = panelRef.current?.querySelector<HTMLElement>('input, textarea, select, button:not([data-close])');
+    const focusable = panelRef.current?.querySelector<HTMLElement>(
+      'input, textarea, select, button:not([data-close])',
+    );
     focusable?.focus();
     return () => {
       document.removeEventListener('keydown', onKey);
@@ -47,7 +49,11 @@ export function Sheet({
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 animate-[fade-in_200ms_ease] bg-black/20" onClick={onClose} aria-hidden="true" />
+      <div
+        className="absolute inset-0 animate-[fade-in_200ms_ease] bg-black/20"
+        onClick={onClose}
+        aria-hidden="true"
+      />
       <div
         ref={panelRef}
         role="dialog"
@@ -57,10 +63,21 @@ export function Sheet({
       >
         <header className="flex items-center justify-between gap-3 border-b border-hairline px-6 py-4">
           <h2 className="headline truncate">{title}</h2>
-          <Button variant="ghost" size="sm" icon="x" aria-label="Fechar" data-close onClick={onClose} />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="x"
+            aria-label="Fechar"
+            data-close
+            onClick={onClose}
+          />
         </header>
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <footer className="flex items-center justify-end gap-2 border-t border-hairline px-6 py-3">{footer}</footer>}
+        {footer && (
+          <footer className="flex items-center justify-end gap-2 border-t border-hairline px-6 py-3">
+            {footer}
+          </footer>
+        )}
       </div>
     </div>,
     document.body,
@@ -87,7 +104,11 @@ export function Dialog({
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 animate-[fade-in_200ms_ease] bg-black/25 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
+      <div
+        className="absolute inset-0 animate-[fade-in_200ms_ease] bg-black/25 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-hidden="true"
+      />
       <div
         ref={panelRef}
         role="dialog"
@@ -101,7 +122,9 @@ export function Dialog({
           <h2 className="title-2 mb-2">{title}</h2>
           {children}
         </div>
-        {footer && <footer className="flex items-center justify-end gap-2 px-6 pb-5">{footer}</footer>}
+        {footer && (
+          <footer className="flex items-center justify-end gap-2 px-6 pb-5">{footer}</footer>
+        )}
       </div>
     </div>,
     document.body,

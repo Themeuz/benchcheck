@@ -69,7 +69,10 @@ export function Row(props: RowBase & HTMLAttributes<HTMLDivElement>) {
 
 export function LinkRow({ to, ...props }: RowBase & { to: string }) {
   return (
-    <Link to={to} className={cn(rowClass, 'transition-colors hover:bg-fill/60 active:bg-fill', props.className)}>
+    <Link
+      to={to}
+      className={cn(rowClass, 'transition-colors hover:bg-fill/60 active:bg-fill', props.className)}
+    >
       <RowInner chevron {...props} />
     </Link>
   );
@@ -77,7 +80,11 @@ export function LinkRow({ to, ...props }: RowBase & { to: string }) {
 
 export function ButtonRow({ onClick, ...props }: RowBase & { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={cn(rowClass, 'transition-colors hover:bg-fill/60 active:bg-fill', props.className)}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(rowClass, 'transition-colors hover:bg-fill/60 active:bg-fill', props.className)}
+    >
       <RowInner {...props} />
     </button>
   );

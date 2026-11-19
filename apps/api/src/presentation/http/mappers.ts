@@ -7,7 +7,12 @@ import type {
   VariableDto,
 } from '@benchcheck/contracts';
 import type { ExecutionSummary } from '../../application/ports';
-import type { ChecklistCategory, CompanyProfile, ExecutionLog, ProfileVariable } from '../../domain';
+import type {
+  ChecklistCategory,
+  CompanyProfile,
+  ExecutionLog,
+  ProfileVariable,
+} from '../../domain';
 
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
@@ -36,7 +41,9 @@ export function toCategoryDtos(categories: readonly ChecklistCategory[]): Checkl
       isGate: i.isGate,
       options: i.options.map((o) => ({ ...o })),
       input: i.input ? { ...i.input } : null,
-      visibleWhen: i.visibleWhen ? (structuredClone(i.visibleWhen) as ChecklistCategoryDto['items'][number]['visibleWhen']) : null,
+      visibleWhen: i.visibleWhen
+        ? (structuredClone(i.visibleWhen) as ChecklistCategoryDto['items'][number]['visibleWhen'])
+        : null,
       attachments: i.attachments.map((a) => ({ ...a })),
     })),
   }));
@@ -125,7 +132,12 @@ export function toExecutionDto(e: ExecutionLog): ExecutionDto {
       pendingCriticalItemIds: [...progress.pendingCriticalItemIds],
       openGateItemIds: [...progress.openGateItemIds],
     },
-    notes: s.notes.map((n) => ({ id: n.id, text: n.text, itemId: n.itemId, createdAt: n.createdAt.toISOString() })),
+    notes: s.notes.map((n) => ({
+      id: n.id,
+      text: n.text,
+      itemId: n.itemId,
+      createdAt: n.createdAt.toISOString(),
+    })),
     events: s.events.map((ev) => ({
       id: String(ev.seq),
       type: ev.type,

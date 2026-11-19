@@ -43,7 +43,9 @@ export function executionRoutes(app: FastifyInstance, c: Container) {
   app.post('/api/executions/:id/notes', async (req, reply) => {
     const { id } = idParams.parse(req.params);
     const { text, itemId } = addNoteSchema.parse(req.body);
-    return reply.status(201).send(toExecutionDto(await c.executions.addNote.execute(id, text, itemId)));
+    return reply
+      .status(201)
+      .send(toExecutionDto(await c.executions.addNote.execute(id, text, itemId)));
   });
 
   app.post('/api/executions/:id/complete', async (req) => {

@@ -8,7 +8,10 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     rules: {
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
@@ -28,9 +31,25 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            { group: ['../application/*', '../../application/*', '**/application/**'], message: 'domain não depende de application.' },
-            { group: ['**/infrastructure/**', '**/presentation/**'], message: 'domain não depende de infra/presentation.' },
-            { group: ['fastify', 'drizzle-orm*', 'better-sqlite3', 'zod', '@benchcheck/*', 'node:*'], message: 'domain deve ser puro.' },
+            {
+              group: ['../application/*', '../../application/*', '**/application/**'],
+              message: 'domain não depende de application.',
+            },
+            {
+              group: ['**/infrastructure/**', '**/presentation/**'],
+              message: 'domain não depende de infra/presentation.',
+            },
+            {
+              group: [
+                'fastify',
+                'drizzle-orm*',
+                'better-sqlite3',
+                'zod',
+                '@benchcheck/*',
+                'node:*',
+              ],
+              message: 'domain deve ser puro.',
+            },
           ],
         },
       ],
@@ -43,8 +62,14 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            { group: ['**/infrastructure/**', '**/presentation/**'], message: 'application depende apenas de domain e de suas próprias ports.' },
-            { group: ['fastify', 'drizzle-orm*', 'better-sqlite3'], message: 'application não conhece frameworks.' },
+            {
+              group: ['**/infrastructure/**', '**/presentation/**'],
+              message: 'application depende apenas de domain e de suas próprias ports.',
+            },
+            {
+              group: ['fastify', 'drizzle-orm*', 'better-sqlite3'],
+              message: 'application não conhece frameworks.',
+            },
           ],
         },
       ],

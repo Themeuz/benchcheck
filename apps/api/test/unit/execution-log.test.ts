@@ -91,14 +91,18 @@ describe('ExecutionLog — progresso e conclusão', () => {
   it('bloqueia conclusão com crítico pendente', () => {
     const log = start();
     log.answer('license', 'yes', now);
-    expect(() => log.complete({ acknowledgePending: true, closingNote: '' }, now)).toThrow(/crítico/);
+    expect(() => log.complete({ acknowledgePending: true, closingNote: '' }, now)).toThrow(
+      /crítico/,
+    );
   });
 
   it('exige confirmação quando há pendências não críticas', () => {
     const log = start();
     log.answer('license', 'yes', now);
     log.setChecked('install-pro', true, now);
-    expect(() => log.complete({ acknowledgePending: false, closingNote: '' }, now)).toThrow(/Confirme/);
+    expect(() => log.complete({ acknowledgePending: false, closingNote: '' }, now)).toThrow(
+      /Confirme/,
+    );
 
     log.complete({ acknowledgePending: true, closingNote: 'Entregue' }, now);
     expect(log.status).toBe('completed');

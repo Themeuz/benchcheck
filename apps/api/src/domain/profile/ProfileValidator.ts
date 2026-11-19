@@ -45,7 +45,8 @@ export function validateProfileContent(content: ProfileContent): ValidationIssue
       if (!item.title.trim()) push(`${path}.title`, 'Todo item precisa de um título.');
 
       if (item.kind === 'decision') {
-        if (item.options.length < 2) push(`${path}.options`, `A decisão "${label}" precisa de ao menos 2 opções.`);
+        if (item.options.length < 2)
+          push(`${path}.options`, `A decisão "${label}" precisa de ao menos 2 opções.`);
         const optionIds = new Set<string>();
         item.options.forEach((o, oi) => {
           if (optionIds.has(o.id)) push(`${path}.options[${oi}]`, `Opção duplicada em "${label}".`);
@@ -55,7 +56,8 @@ export function validateProfileContent(content: ProfileContent): ValidationIssue
       }
 
       if (item.kind === 'input') {
-        if (!item.input) push(`${path}.input`, `O item de entrada "${label}" precisa de um rótulo de campo.`);
+        if (!item.input)
+          push(`${path}.input`, `O item de entrada "${label}" precisa de um rótulo de campo.`);
         else if (item.input.pattern) {
           try {
             new RegExp(item.input.pattern);
@@ -71,18 +73,28 @@ export function validateProfileContent(content: ProfileContent): ValidationIssue
           if (ref.itemId === item.id) {
             push(`${path}.visibleWhen`, `"${label}" não pode depender de si mesmo.`);
           } else if (!target) {
-            push(`${path}.visibleWhen`, `"${label}" depende de uma decisão inexistente ou posterior a ele.`);
+            push(
+              `${path}.visibleWhen`,
+              `"${label}" depende de uma decisão inexistente ou posterior a ele.`,
+            );
           } else if (target.kind !== 'decision') {
-            push(`${path}.visibleWhen`, `"${label}" depende de "${target.title}", que não é uma decisão.`);
+            push(
+              `${path}.visibleWhen`,
+              `"${label}" depende de "${target.title}", que não é uma decisão.`,
+            );
           } else if (!target.options.some((o) => o.id === ref.optionId)) {
-            push(`${path}.visibleWhen`, `"${label}" referencia uma opção inexistente de "${target.title}".`);
+            push(
+              `${path}.visibleWhen`,
+              `"${label}" referencia uma opção inexistente de "${target.title}".`,
+            );
           }
         }
       }
 
       const templates = [item.title, item.instructions];
       for (const key of templates.flatMap(findVariableReferences)) {
-        if (!variableKeys.has(key)) push(`${path}.instructions`, `Variável {{${key}}} não definida no perfil ("${label}").`);
+        if (!variableKeys.has(key))
+          push(`${path}.instructions`, `Variável {{${key}}} não definida no perfil ("${label}").`);
       }
 
       seenItems.set(item.id, item);

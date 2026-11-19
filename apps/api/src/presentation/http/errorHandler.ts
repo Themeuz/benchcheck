@@ -11,16 +11,26 @@ const STATUS: Record<DomainError['code'], number> = {
 };
 
 /** Traduz erros de domínio/validação para respostas HTTP padronizadas. */
-export function errorHandler(error: FastifyError | Error, request: FastifyRequest, reply: FastifyReply) {
+export function errorHandler(
+  error: FastifyError | Error,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
   if (error instanceof DomainError) {
-    const body: ApiErrorDto = { error: { code: error.code, message: error.message, details: error.details } };
+    const body: ApiErrorDto = {
+      error: { code: error.code, message: error.message, details: error.details },
+    };
     return reply.status(STATUS[error.code]).send(body);
   }
 
   if (error instanceof ZodError) {
     const issues = error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
     const body: ApiErrorDto = {
-      error: { code: 'VALIDATION', message: issues[0]?.message ?? 'Dados inválidos.', details: { issues } },
+      error: {
+        code: 'VALIDATION',
+        message: issues[0]?.message ?? 'Dados inválidos.',
+        details: { issues },
+      },
     };
     return reply.status(400).send(body);
   }

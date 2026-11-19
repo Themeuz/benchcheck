@@ -22,9 +22,15 @@ export function ExecutionReportPage() {
     <div className="min-h-dvh bg-canvas print:bg-white">
       <div className="no-print sticky top-0 z-10 border-b border-black/[0.06] bg-canvas/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[820px] items-center gap-2 px-4">
-          <LinkButton to={`/executions/${id}`} variant="plain" size="sm" icon="chevronLeft">Atendimento</LinkButton>
+          <LinkButton to={`/executions/${id}`} variant="plain" size="sm" icon="chevronLeft">
+            Atendimento
+          </LinkButton>
           <div className="ml-auto flex gap-2">
-            <a href={reportUrl(id)} download className="inline-flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-[13px] font-medium hover:bg-fill-strong">
+            <a
+              href={reportUrl(id)}
+              download
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-[13px] font-medium hover:bg-fill-strong"
+            >
               <Icon name="download" size={16} /> Baixar Markdown
             </a>
             <Button variant="primary" size="sm" icon="printer" onClick={() => window.print()}>
@@ -35,15 +41,23 @@ export function ExecutionReportPage() {
       </div>
 
       <div className="mx-auto max-w-[820px] px-4 py-10 print:px-0 print:py-0">
-        {isPending ? <PageLoader /> : error || !data ? <ErrorNotice message={errorMessage(error)} /> : <Report execution={data} />}
+        {isPending ? (
+          <PageLoader />
+        ) : error || !data ? (
+          <ErrorNotice message={errorMessage(error)} />
+        ) : (
+          <Report execution={data} />
+        )}
       </div>
     </div>
   );
 }
 
 function mark(item: ChecklistItemDto, view: ExecutionItemViewDto) {
-  if (item.kind === 'info') return { icon: 'info' as const, className: 'text-ink-3', label: 'Informação' };
-  if (view.notApplicableReason) return { icon: 'stop' as const, className: 'text-ink-3', label: 'Não se aplica' };
+  if (item.kind === 'info')
+    return { icon: 'info' as const, className: 'text-ink-3', label: 'Informação' };
+  if (view.notApplicableReason)
+    return { icon: 'stop' as const, className: 'text-ink-3', label: 'Não se aplica' };
   if (view.resolved) return { icon: 'check' as const, className: 'text-done', label: 'Feito' };
   return { icon: 'x' as const, className: 'text-critical', label: 'Pendente' };
 }
@@ -54,7 +68,11 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
     const v = vars.get(key);
     return v ? (v.isSecret ? '••••••' : v.value) : `{{${key}}}`;
   };
-  const titleOf = (id: string) => renderPlain(e.snapshot.categories.flatMap((c) => c.items).find((i) => i.id === id)?.title ?? id, vars);
+  const titleOf = (id: string) =>
+    renderPlain(
+      e.snapshot.categories.flatMap((c) => c.items).find((i) => i.id === id)?.title ?? id,
+      vars,
+    );
 
   const meta: Array<[string, string | null]> = [
     ['Empresa', `${e.profileName} (perfil versão ${e.profileVersion})`],
@@ -92,7 +110,9 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
 
       {(e.closingNote || e.abortReason) && (
         <p className="mb-8 rounded-control bg-fill px-4 py-3 text-[14px]">
-          <span className="font-semibold">{e.abortReason ? 'Motivo do cancelamento: ' : 'Observação de entrega: '}</span>
+          <span className="font-semibold">
+            {e.abortReason ? 'Motivo do cancelamento: ' : 'Observação de entrega: '}
+          </span>
           {e.abortReason ?? e.closingNote}
         </p>
       )}
@@ -111,15 +131,31 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
                   const answer = item.options.find((o) => o.id === view.answerOptionId)?.label;
                   return (
                     <li key={item.id} className="flex gap-3 py-2 text-[14px]">
-                      <Icon name={m.icon} size={17} strokeWidth={2.3} className={cn('mt-0.5 shrink-0', m.className)} aria-label={m.label} />
+                      <Icon
+                        name={m.icon}
+                        size={17}
+                        strokeWidth={2.3}
+                        className={cn('mt-0.5 shrink-0', m.className)}
+                        aria-label={m.label}
+                      />
                       <div className="min-w-0 flex-1">
                         <span className={cn(item.kind === 'info' && 'text-ink-2')}>
                           <InlineText text={item.title} renderVariable={renderVariable} />
                         </span>
-                        {item.severity === 'critical' && <span className="ml-1.5 text-[12px] font-semibold text-critical">crítico</span>}
+                        {item.severity === 'critical' && (
+                          <span className="ml-1.5 text-[12px] font-semibold text-critical">
+                            crítico
+                          </span>
+                        )}
                         {answer && <span className="ml-1.5 font-semibold">{answer}</span>}
-                        {view.inputValue && <code className="ml-1.5 rounded bg-fill px-1.5 font-mono text-[13px]">{view.inputValue}</code>}
-                        {view.notApplicableReason && <p className="footnote">Não se aplica: {view.notApplicableReason}</p>}
+                        {view.inputValue && (
+                          <code className="ml-1.5 rounded bg-fill px-1.5 font-mono text-[13px]">
+                            {view.inputValue}
+                          </code>
+                        )}
+                        {view.notApplicableReason && (
+                          <p className="footnote">Não se aplica: {view.notApplicableReason}</p>
+                        )}
                       </div>
                     </li>
                   );

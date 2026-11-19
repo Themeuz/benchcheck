@@ -17,10 +17,15 @@ export function Layout() {
         <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-4 px-4 sm:px-8">
           <Link to="/" className="flex items-center gap-2 rounded-lg">
             <img src="/favicon.svg" alt="" className="size-7" />
-            <span className="hidden text-[17px] font-semibold tracking-[-0.02em] sm:inline">BenchCheck</span>
+            <span className="hidden text-[17px] font-semibold tracking-[-0.02em] sm:inline">
+              BenchCheck
+            </span>
           </Link>
 
-          <nav aria-label="Principal" className="flex items-center gap-1 rounded-full bg-black/[0.04] p-[3px]">
+          <nav
+            aria-label="Principal"
+            className="flex items-center gap-1 rounded-full bg-black/[0.04] p-[3px]"
+          >
             {nav.map((item) => (
               <NavLink
                 key={item.to}

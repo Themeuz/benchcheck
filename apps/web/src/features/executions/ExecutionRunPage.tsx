@@ -1,4 +1,8 @@
-import type { ChecklistItemDto, ExecutionDto, UpdateExecutionItemInput } from '@benchcheck/contracts';
+import type {
+  ChecklistItemDto,
+  ExecutionDto,
+  UpdateExecutionItemInput,
+} from '@benchcheck/contracts';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { errorMessage } from '../../shared/lib/api';
@@ -53,19 +57,30 @@ function Run({ execution }: { execution: ExecutionDto }) {
     for (const c of snapshot.categories) for (const i of c.items) map.set(i.id, i);
     return map;
   }, [snapshot]);
-  const variables = useMemo(() => new Map(snapshot.variables.map((v) => [v.key, v])), [snapshot.variables]);
+  const variables = useMemo(
+    () => new Map(snapshot.variables.map((v) => [v.key, v])),
+    [snapshot.variables],
+  );
   const titleOf = useCallback(
     (itemId: string) => renderPlain(itemsById.get(itemId)?.title ?? itemId, variables),
     [itemsById, variables],
   );
-  const reveal = useCallback((key: string) => revealExecutionSecret(execution.id, key), [execution.id]);
+  const reveal = useCallback(
+    (key: string) => revealExecutionSecret(execution.id, key),
+    [execution.id],
+  );
   const renderVariable = useCallback(
-    (key: string) => <VariableChip variableKey={key} variable={variables.get(key)} reveal={reveal} />,
+    (key: string) => (
+      <VariableChip variableKey={key} variable={variables.get(key)} reveal={reveal} />
+    ),
     [variables, reveal],
   );
 
   const send = (itemId: string, command: UpdateExecutionItemInput) =>
-    updateItem.mutate({ itemId, command }, { onError: (e) => toast.show(errorMessage(e), 'error') });
+    updateItem.mutate(
+      { itemId, command },
+      { onError: (e) => toast.show(errorMessage(e), 'error') },
+    );
 
   const pendingCount = progress.total - progress.resolved;
   const assetBits = [
@@ -80,13 +95,17 @@ function Run({ execution }: { execution: ExecutionDto }) {
       <div className="min-w-0 space-y-8 lg:order-1">
         <header>
           <p className="text-[15px] font-medium text-ink-2">
-            {execution.profileName} <span className="text-ink-3">versão {execution.profileVersion}</span>
+            {execution.profileName}{' '}
+            <span className="text-ink-3">versão {execution.profileVersion}</span>
           </p>
           <h1 className="title-large mt-0.5 break-all">{execution.asset.hostname}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Badge tone={statusTone[execution.status]}>{statusLabel[execution.status]}</Badge>
             {assetBits.map((b) => (
-              <span key={b.label} className="rounded-full bg-surface px-2.5 py-0.5 text-[13px] text-ink-2 shadow-float">
+              <span
+                key={b.label}
+                className="rounded-full bg-surface px-2.5 py-0.5 text-[13px] text-ink-2 shadow-float"
+              >
                 {b.label} <span className="font-medium text-ink">{b.value}</span>
               </span>
             ))}
@@ -96,7 +115,11 @@ function Run({ execution }: { execution: ExecutionDto }) {
         {readOnly && (
           <div className="flex flex-col gap-3 rounded-group bg-surface p-4 shadow-float sm:flex-row sm:items-center">
             <div className={execution.status === 'completed' ? 'text-done' : 'text-ink-2'}>
-              <Icon name={execution.status === 'completed' ? 'check' : 'stop'} size={22} strokeWidth={2.2} />
+              <Icon
+                name={execution.status === 'completed' ? 'check' : 'stop'}
+                size={22}
+                strokeWidth={2.2}
+              />
             </div>
             <div className="flex-1 text-[15px]">
               <p className="font-medium">
@@ -108,7 +131,9 @@ function Run({ execution }: { execution: ExecutionDto }) {
                 <p className="text-ink-2">{execution.closingNote || execution.abortReason}</p>
               )}
             </div>
-            <LinkButton to={`/executions/${execution.id}/report`} variant="primary" icon="doc">Ver relatório</LinkButton>
+            <LinkButton to={`/executions/${execution.id}/report`} variant="primary" icon="doc">
+              Ver relatório
+            </LinkButton>
           </div>
         )}
 
@@ -126,7 +151,9 @@ function Run({ execution }: { execution: ExecutionDto }) {
               header={<span className="text-[15px] font-semibold text-ink">{category.title}</span>}
               aside={
                 actionable.length > 0 && (
-                  <span className={`text-[13px] tabular-nums ${complete ? 'font-medium text-done' : 'text-ink-2'}`}>
+                  <span
+                    className={`text-[13px] tabular-nums ${complete ? 'font-medium text-done' : 'text-ink-2'}`}
+                  >
                     {complete ? 'Tudo conferido' : `${done} de ${actionable.length}`}
                   </span>
                 )
@@ -165,24 +192,41 @@ function Run({ execution }: { execution: ExecutionDto }) {
           <ProgressRing percent={progress.percent} size={88} stroke={9} className="lg:hidden" />
           <div className="flex-1 lg:text-center">
             <p className="headline">
-              {pendingCount === 0 ? 'Tudo conferido' : `${plural(pendingCount, 'pendência', 'pendências')}`}
+              {pendingCount === 0
+                ? 'Tudo conferido'
+                : `${plural(pendingCount, 'pendência', 'pendências')}`}
             </p>
             <p className="footnote">
-              {progress.resolved} de {progress.total} itens, iniciado {formatRelative(execution.startedAt)}
+              {progress.resolved} de {progress.total} itens, iniciado{' '}
+              {formatRelative(execution.startedAt)}
             </p>
             {progress.pendingCriticalItemIds.length > 0 && (
               <p className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-medium text-critical">
                 <Icon name="alert" size={14} strokeWidth={2.2} />
-                {plural(progress.pendingCriticalItemIds.length, 'crítico pendente', 'críticos pendentes')}
+                {plural(
+                  progress.pendingCriticalItemIds.length,
+                  'crítico pendente',
+                  'críticos pendentes',
+                )}
               </p>
             )}
           </div>
           {!readOnly && (
             <div className="hidden w-full flex-col gap-2 lg:flex">
-              <Button variant="primary" size="lg" className="w-full" onClick={() => setCompleteOpen(true)}>
+              <Button
+                variant="primary"
+                size="lg"
+                className="w-full"
+                onClick={() => setCompleteOpen(true)}
+              >
                 Concluir atendimento
               </Button>
-              <Button variant="destructive" size="sm" className="self-center" onClick={() => setAbortOpen(true)}>
+              <Button
+                variant="destructive"
+                size="sm"
+                className="self-center"
+                onClick={() => setAbortOpen(true)}
+              >
                 Cancelar atendimento
               </Button>
             </div>
@@ -190,7 +234,12 @@ function Run({ execution }: { execution: ExecutionDto }) {
         </section>
 
         {!readOnly && (
-          <Button variant="destructive" size="sm" className="w-full lg:hidden" onClick={() => setAbortOpen(true)}>
+          <Button
+            variant="destructive"
+            size="sm"
+            className="w-full lg:hidden"
+            onClick={() => setAbortOpen(true)}
+          >
             Cancelar atendimento
           </Button>
         )}
@@ -220,10 +269,14 @@ function Run({ execution }: { execution: ExecutionDto }) {
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-semibold tabular-nums">{progress.percent}%</p>
               <p className="footnote truncate">
-                {pendingCount === 0 ? 'Tudo conferido' : plural(pendingCount, 'pendência', 'pendências')}
+                {pendingCount === 0
+                  ? 'Tudo conferido'
+                  : plural(pendingCount, 'pendência', 'pendências')}
               </p>
             </div>
-            <Button variant="primary" onClick={() => setCompleteOpen(true)}>Concluir</Button>
+            <Button variant="primary" onClick={() => setCompleteOpen(true)}>
+              Concluir
+            </Button>
           </div>
         </div>
       )}

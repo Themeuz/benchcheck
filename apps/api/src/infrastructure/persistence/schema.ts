@@ -13,9 +13,13 @@ export const profiles = sqliteTable('profiles', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
-  status: text('status', { enum: ['active', 'archived'] }).notNull().default('active'),
+  status: text('status', { enum: ['active', 'archived'] })
+    .notNull()
+    .default('active'),
   version: integer('version').notNull().default(0),
-  hasUnpublishedChanges: integer('has_unpublished_changes', { mode: 'boolean' }).notNull().default(true),
+  hasUnpublishedChanges: integer('has_unpublished_changes', { mode: 'boolean' })
+    .notNull()
+    .default(true),
   createdAt: timestamp('created_at').notNull(),
   updatedAt: timestamp('updated_at').notNull(),
 });
@@ -69,7 +73,10 @@ export const checklistItems = sqliteTable(
     visibleWhenJson: text('visible_when_json'),
     attachmentsJson: text('attachments_json').notNull().default('[]'),
   },
-  (t) => [primaryKey({ columns: [t.profileId, t.id] }), index('items_by_category').on(t.profileId, t.categoryId)],
+  (t) => [
+    primaryKey({ columns: [t.profileId, t.id] }),
+    index('items_by_category').on(t.profileId, t.categoryId),
+  ],
 );
 
 export const profileVersions = sqliteTable(
@@ -103,7 +110,9 @@ export const executions = sqliteTable(
     technician: text('technician').notNull(),
     status: text('status', { enum: ['in_progress', 'completed', 'aborted'] }).notNull(),
     percent: integer('percent').notNull().default(0),
-    completedWithPending: integer('completed_with_pending', { mode: 'boolean' }).notNull().default(false),
+    completedWithPending: integer('completed_with_pending', { mode: 'boolean' })
+      .notNull()
+      .default(false),
     closingNote: text('closing_note').notNull().default(''),
     abortReason: text('abort_reason'),
     startedAt: timestamp('started_at').notNull(),
@@ -156,7 +165,9 @@ export const executionEvents = sqliteTable(
     type: text('type').notNull(),
     itemId: text('item_id'),
     detail: text('detail'),
-    at: timestamp('at').notNull().default(sql`(unixepoch() * 1000)`),
+    at: timestamp('at')
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
   },
   (t) => [primaryKey({ columns: [t.executionId, t.seq] })],
 );

@@ -9,12 +9,29 @@ function renderInline(tokens: Inline[], renderVariable: VariableRenderer): React
       case 'text':
         return <Fragment key={i}>{t.value}</Fragment>;
       case 'bold':
-        return <strong key={i} className="font-semibold text-ink">{t.value}</strong>;
+        return (
+          <strong key={i} className="font-semibold text-ink">
+            {t.value}
+          </strong>
+        );
       case 'code':
-        return <code key={i} className="rounded-[5px] bg-fill px-1.5 py-0.5 font-mono text-[0.88em] text-ink [overflow-wrap:anywhere]">{t.value}</code>;
+        return (
+          <code
+            key={i}
+            className="rounded-[5px] bg-fill px-1.5 py-0.5 font-mono text-[0.88em] text-ink [overflow-wrap:anywhere]"
+          >
+            {t.value}
+          </code>
+        );
       case 'link':
         return (
-          <a key={i} href={t.value} target="_blank" rel="noreferrer noopener" className="text-action underline-offset-2 hover:underline">
+          <a
+            key={i}
+            href={t.value}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="text-action underline-offset-2 hover:underline"
+          >
             {t.value}
           </a>
         );
@@ -25,12 +42,24 @@ function renderInline(tokens: Inline[], renderVariable: VariableRenderer): React
 }
 
 /** Renderiza texto de uma linha (títulos) com variáveis. */
-export function InlineText({ text, renderVariable }: { text: string; renderVariable: VariableRenderer }) {
+export function InlineText({
+  text,
+  renderVariable,
+}: {
+  text: string;
+  renderVariable: VariableRenderer;
+}) {
   return <>{renderInline(parseInline(text), renderVariable)}</>;
 }
 
 /** Renderiza instruções (parágrafos/listas) sem nunca injetar HTML. */
-export function RichText({ text, renderVariable }: { text: string; renderVariable: VariableRenderer }) {
+export function RichText({
+  text,
+  renderVariable,
+}: {
+  text: string;
+  renderVariable: VariableRenderer;
+}) {
   return (
     <div className="space-y-2 text-[14px] leading-[1.5] text-ink-2 [overflow-wrap:anywhere]">
       {parseBlocks(text).map((block, i) =>

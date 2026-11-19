@@ -12,7 +12,10 @@ export interface BuildAppOptions {
   webDistPath?: string;
 }
 
-export async function buildApp(container: Container, options: BuildAppOptions = {}): Promise<FastifyInstance> {
+export async function buildApp(
+  container: Container,
+  options: BuildAppOptions = {},
+): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger ? { level: 'info', transport: undefined } : false,
     bodyLimit: 2 * 1024 * 1024,
@@ -29,7 +32,9 @@ export async function buildApp(container: Container, options: BuildAppOptions = 
     // SPA fallback: rotas do React Router retornam index.html.
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith('/api/')) {
-        return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Rota não encontrada.' } });
+        return reply
+          .status(404)
+          .send({ error: { code: 'NOT_FOUND', message: 'Rota não encontrada.' } });
       }
       return reply.sendFile('index.html');
     });

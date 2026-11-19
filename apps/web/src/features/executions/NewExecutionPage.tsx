@@ -31,13 +31,19 @@ export function NewExecutionPage() {
         icon="doc"
         title="Nenhum perfil de empresa"
         description="Crie o perfil do cliente com o checklist dele e volte aqui para iniciar o atendimento."
-        action={<LinkButton to="/profiles/new" variant="primary" size="lg" icon="plus">Adicionar perfil</LinkButton>}
+        action={
+          <LinkButton to="/profiles/new" variant="primary" size="lg" icon="plus">
+            Adicionar perfil
+          </LinkButton>
+        }
       />
     );
   }
 
   const fieldError = (path: string) =>
-    start.error instanceof ApiError ? (start.error.issues.find((i) => i.path.endsWith(path))?.message ?? null) : null;
+    start.error instanceof ApiError
+      ? (start.error.issues.find((i) => i.path.endsWith(path))?.message ?? null)
+      : null;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -73,7 +79,10 @@ export function NewExecutionPage() {
                     <span className="block truncate text-[15px] font-medium">{p.name}</span>
                     <span className="footnote block truncate">Ainda não publicado</span>
                   </span>
-                  <Link to={`/profiles/${p.id}`} className="text-[13px] font-medium text-action hover:underline">
+                  <Link
+                    to={`/profiles/${p.id}`}
+                    className="text-[13px] font-medium text-action hover:underline"
+                  >
                     Abrir para publicar
                   </Link>
                 </div>
@@ -122,17 +131,43 @@ export function NewExecutionPage() {
             autoComplete="off"
             spellCheck={false}
           />
-          <TextField label="Patrimônio" placeholder="Opcional" value={assetTag} onChange={(e) => setAssetTag(e.target.value)} />
-          <TextField label="Número de série" placeholder="Opcional" value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} />
-          <TextField label="Modelo" placeholder="Ex.: Dell Latitude 5440" value={model} onChange={(e) => setModel(e.target.value)} containerClassName="sm:col-span-2" />
+          <TextField
+            label="Patrimônio"
+            placeholder="Opcional"
+            value={assetTag}
+            onChange={(e) => setAssetTag(e.target.value)}
+          />
+          <TextField
+            label="Número de série"
+            placeholder="Opcional"
+            value={serialNumber}
+            onChange={(e) => setSerialNumber(e.target.value)}
+          />
+          <TextField
+            label="Modelo"
+            placeholder="Ex.: Dell Latitude 5440"
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            containerClassName="sm:col-span-2"
+          />
         </div>
       </Group>
 
-      {start.error && !fieldError('hostname') && <ErrorNotice message={errorMessage(start.error)} />}
+      {start.error && !fieldError('hostname') && (
+        <ErrorNotice message={errorMessage(start.error)} />
+      )}
 
       <div className="flex justify-end gap-2">
-        <LinkButton to="/" variant="ghost" size="lg">Cancelar</LinkButton>
-        <Button type="submit" variant="primary" size="lg" disabled={!canSubmit} loading={start.isPending}>
+        <LinkButton to="/" variant="ghost" size="lg">
+          Cancelar
+        </LinkButton>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={!canSubmit}
+          loading={start.isPending}
+        >
           Iniciar checklist
         </Button>
       </div>

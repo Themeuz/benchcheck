@@ -39,7 +39,9 @@ export function CompleteDialog({
       title={p.canComplete ? 'Concluir atendimento' : 'Ainda não dá para concluir'}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>{p.canComplete ? 'Voltar' : 'Voltar ao checklist'}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {p.canComplete ? 'Voltar' : 'Voltar ao checklist'}
+          </Button>
           {p.canComplete && (
             <Button
               variant="primary"
@@ -56,8 +58,12 @@ export function CompleteDialog({
       {!p.canComplete ? (
         <>
           <p className="mb-3 text-[15px] text-ink-2">
-            {plural(blocking.length, 'item crítico ou bloqueante precisa', 'itens críticos ou bloqueantes precisam')} ser
-            resolvido{blocking.length === 1 ? '' : 's'} antes da entrega:
+            {plural(
+              blocking.length,
+              'item crítico ou bloqueante precisa',
+              'itens críticos ou bloqueantes precisam',
+            )}{' '}
+            ser resolvido{blocking.length === 1 ? '' : 's'} antes da entrega:
           </p>
           <PendingList ids={blocking} titleOf={titleOf} critical onNavigate={onClose} />
         </>
@@ -66,11 +72,16 @@ export function CompleteDialog({
           {p.requiresAcknowledgement ? (
             <>
               <p className="text-[15px] text-ink-2">
-                {plural(others.length, 'item continua pendente', 'itens continuam pendentes')}. Eles vão aparecer como pendências no relatório.
+                {plural(others.length, 'item continua pendente', 'itens continuam pendentes')}. Eles
+                vão aparecer como pendências no relatório.
               </p>
               <PendingList ids={others} titleOf={titleOf} onNavigate={onClose} />
               <div className="rounded-control bg-fill px-4 py-3">
-                <Toggle checked={acknowledge} onChange={setAcknowledge} label="Concluir mesmo com pendências" />
+                <Toggle
+                  checked={acknowledge}
+                  onChange={setAcknowledge}
+                  label="Concluir mesmo com pendências"
+                />
               </div>
             </>
           ) : (
@@ -92,7 +103,17 @@ export function CompleteDialog({
   );
 }
 
-function PendingList({ ids, titleOf, critical, onNavigate }: { ids: string[]; titleOf: (id: string) => string; critical?: boolean; onNavigate: () => void }) {
+function PendingList({
+  ids,
+  titleOf,
+  critical,
+  onNavigate,
+}: {
+  ids: string[];
+  titleOf: (id: string) => string;
+  critical?: boolean;
+  onNavigate: () => void;
+}) {
   return (
     <ul className="max-h-56 overflow-y-auto rounded-control bg-fill py-1">
       {ids.map((id) => (
@@ -102,7 +123,11 @@ function PendingList({ ids, titleOf, critical, onNavigate }: { ids: string[]; ti
             onClick={onNavigate}
             className="flex items-center gap-2 px-3.5 py-2 text-[14px] hover:bg-fill-strong"
           >
-            <Icon name={critical ? 'alert' : 'chevronRight'} size={15} className={critical ? 'text-critical' : 'text-ink-3'} />
+            <Icon
+              name={critical ? 'alert' : 'chevronRight'}
+              size={15}
+              className={critical ? 'text-critical' : 'text-ink-3'}
+            />
             <span className="truncate">{titleOf(id)}</span>
           </a>
         </li>
@@ -130,14 +155,24 @@ export function AbortDialog({
       title="Cancelar atendimento"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Voltar</Button>
-          <Button variant="destructive" className="bg-critical-soft" disabled={!reason.trim()} loading={pending} onClick={() => onConfirm(reason.trim())}>
+          <Button variant="ghost" onClick={onClose}>
+            Voltar
+          </Button>
+          <Button
+            variant="destructive"
+            className="bg-critical-soft"
+            disabled={!reason.trim()}
+            loading={pending}
+            onClick={() => onConfirm(reason.trim())}
+          >
             Cancelar atendimento
           </Button>
         </>
       }
     >
-      <p className="mb-4 text-[15px] text-ink-2">O atendimento fica no histórico como cancelado e não pode mais ser alterado.</p>
+      <p className="mb-4 text-[15px] text-ink-2">
+        O atendimento fica no histórico como cancelado e não pode mais ser alterado.
+      </p>
       <TextArea
         label="Motivo"
         placeholder="Ex.: disco com defeito, máquina enviada para garantia"

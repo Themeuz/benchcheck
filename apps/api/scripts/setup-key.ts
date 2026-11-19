@@ -8,7 +8,9 @@ import { ENV_FILE, REPO_ROOT } from '../src/infrastructure/config/config';
 import { AesGcmSecretCipher } from '../src/infrastructure/crypto/AesGcmSecretCipher';
 
 const example = resolve(REPO_ROOT, '.env.example');
-const current = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : readFileSync(example, 'utf8');
+const current = existsSync(ENV_FILE)
+  ? readFileSync(ENV_FILE, 'utf8')
+  : readFileSync(example, 'utf8');
 
 const keyLine = current.split('\n').find((l) => l.startsWith('MASTER_KEY='));
 if (keyLine && keyLine.slice('MASTER_KEY='.length).trim()) {
@@ -17,7 +19,9 @@ if (keyLine && keyLine.slice('MASTER_KEY='.length).trim()) {
 }
 
 const key = AesGcmSecretCipher.generateKey();
-const next = keyLine ? current.replace(keyLine, `MASTER_KEY=${key}`) : `${current.trimEnd()}\nMASTER_KEY=${key}\n`;
+const next = keyLine
+  ? current.replace(keyLine, `MASTER_KEY=${key}`)
+  : `${current.trimEnd()}\nMASTER_KEY=${key}\n`;
 writeFileSync(ENV_FILE, next, { mode: 0o600 });
 
 console.log('✔ .env criado com uma nova MASTER_KEY.');

@@ -34,7 +34,14 @@ export function ProgressRing({
       aria-label={label ?? 'Progresso'}
     >
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--color-fill-strong)" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--color-fill-strong)"
+          strokeWidth={stroke}
+        />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -50,7 +57,10 @@ export function ProgressRing({
       </svg>
       {!small && (
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[40px] leading-none font-bold tracking-[-0.03em] tabular-nums" style={{ fontSize: size * 0.25 }}>
+          <span
+            className="text-[40px] leading-none font-bold tracking-[-0.03em] tabular-nums"
+            style={{ fontSize: size * 0.25 }}
+          >
             {clamped}
             <span className="text-[0.5em] font-semibold text-ink-2">%</span>
           </span>

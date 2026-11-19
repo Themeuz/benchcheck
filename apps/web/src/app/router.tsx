@@ -20,7 +20,13 @@ export const router = createBrowserRouter([
       { path: '/profiles/:id', element: <ProfileEditorPage /> },
       {
         path: '*',
-        element: <EmptyState icon="search" title="Página não encontrada" description="Volte para Atendimentos pelo menu acima." />,
+        element: (
+          <EmptyState
+            icon="search"
+            title="Página não encontrada"
+            description="Volte para Atendimentos pelo menu acima."
+          />
+        ),
       },
     ],
   },

@@ -1,6 +1,10 @@
 import { and, asc, count, desc, eq, like, or, type SQL } from 'drizzle-orm';
 import { ExecutionLog, type ItemState } from '../../../domain';
-import type { ExecutionFilter, ExecutionRepository, ExecutionSummary } from '../../../application/ports';
+import type {
+  ExecutionFilter,
+  ExecutionRepository,
+  ExecutionSummary,
+} from '../../../application/ports';
 import type { AppDatabase } from '../database';
 import { executionEvents, executionItemStates, executionNotes, executions } from '../schema';
 import type { SnapshotCodec } from '../SnapshotCodec';
@@ -17,7 +21,11 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
     const row = this.db.select().from(executions).where(eq(executions.id, id)).get();
     if (!row) return null;
 
-    const states = this.db.select().from(executionItemStates).where(eq(executionItemStates.executionId, id)).all();
+    const states = this.db
+      .select()
+      .from(executionItemStates)
+      .where(eq(executionItemStates.executionId, id))
+      .all();
     const notes = this.db
       .select()
       .from(executionNotes)
@@ -35,7 +43,12 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
       id: row.id,
       profileId: row.profileId,
       snapshot: this.codec.decode(row.snapshotJson),
-      asset: { hostname: row.hostname, assetTag: row.assetTag, serialNumber: row.serialNumber, model: row.model },
+      asset: {
+        hostname: row.hostname,
+        assetTag: row.assetTag,
+        serialNumber: row.serialNumber,
+        model: row.model,
+      },
       technician: row.technician,
       status: row.status,
       itemStates: new Map<string, ItemState>(
@@ -51,7 +64,12 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
           },
         ]),
       ),
-      notes: notes.map((n) => ({ id: n.id, text: n.text, itemId: n.itemId, createdAt: n.createdAt })),
+      notes: notes.map((n) => ({
+        id: n.id,
+        text: n.text,
+        itemId: n.itemId,
+        createdAt: n.createdAt,
+      })),
       events: events.map((e) => ({
         seq: e.seq,
         type: e.type as ExecutionLog['snapshotState']['events'][number]['type'],
@@ -72,7 +90,11 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
     const percent = execution.evaluate().progress.percent;
 
     this.db.transaction((tx) => {
-      const exists = tx.select({ id: executions.id }).from(executions).where(eq(executions.id, s.id)).get();
+      const exists = tx
+        .select({ id: executions.id })
+        .from(executions)
+        .where(eq(executions.id, s.id))
+        .get();
       const mutable = {
         status: s.status,
         percent,
@@ -125,7 +147,15 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
 
       if (s.notes.length > 0) {
         tx.insert(executionNotes)
-          .values(s.notes.map((n) => ({ id: n.id, executionId: s.id, itemId: n.itemId, text: n.text, createdAt: n.createdAt })))
+          .values(
+            s.notes.map((n) => ({
+              id: n.id,
+              executionId: s.id,
+              itemId: n.itemId,
+              text: n.text,
+              createdAt: n.createdAt,
+            })),
+          )
           .onConflictDoNothing()
           .run();
       }
@@ -133,7 +163,16 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
       if (s.events.length > 0) {
         // Trilha de auditoria: somente inserção, nunca atualização.
         tx.insert(executionEvents)
-          .values(s.events.map((e) => ({ executionId: s.id, seq: e.seq, type: e.type, itemId: e.itemId, detail: e.detail, at: e.at })))
+          .values(
+            s.events.map((e) => ({
+              executionId: s.id,
+              seq: e.seq,
+              type: e.type,
+              itemId: e.itemId,
+              detail: e.detail,
+              at: e.at,
+            })),
+          )
           .onConflictDoNothing()
           .run();
       }
@@ -167,7 +206,11 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
   }
 
   async countByProfile(profileId: string): Promise<number> {
-    const row = this.db.select({ value: count() }).from(executions).where(eq(executions.profileId, profileId)).get();
+    const row = this.db
+      .select({ value: count() })
+      .from(executions)
+      .where(eq(executions.profileId, profileId))
+      .get();
     return row?.value ?? 0;
   }
 }
@@ -178,7 +221,12 @@ function toSummary(row: ExecutionRow): ExecutionSummary {
     profileId: row.profileId,
     profileName: row.profileName,
     profileVersion: row.profileVersion,
-    asset: { hostname: row.hostname, assetTag: row.assetTag, serialNumber: row.serialNumber, model: row.model },
+    asset: {
+      hostname: row.hostname,
+      assetTag: row.assetTag,
+      serialNumber: row.serialNumber,
+      model: row.model,
+    },
     technician: row.technician,
     status: row.status,
     percent: row.percent,

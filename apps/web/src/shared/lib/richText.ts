@@ -37,7 +37,10 @@ export function parseBlocks(source: string): Block[] {
     const lines = chunk.split('\n').filter((l) => l.trim() !== '');
     if (lines.length === 0) continue;
     if (lines.every((l) => /^\s*[-*]\s+/.test(l))) {
-      blocks.push({ type: 'list', items: lines.map((l) => parseInline(l.replace(/^\s*[-*]\s+/, ''))) });
+      blocks.push({
+        type: 'list',
+        items: lines.map((l) => parseInline(l.replace(/^\s*[-*]\s+/, ''))),
+      });
     } else {
       blocks.push({ type: 'paragraph', lines: lines.map(parseInline) });
     }

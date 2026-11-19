@@ -31,7 +31,9 @@ async function main() {
   process.on('SIGTERM', shutdown);
 
   await app.listen({ port: config.port, host: config.host });
-  app.log.info(`BenchCheck pronto em http://${config.host === '127.0.0.1' ? 'localhost' : config.host}:${config.port}`);
+  app.log.info(
+    `BenchCheck pronto em http://${config.host === '127.0.0.1' ? 'localhost' : config.host}:${config.port}`,
+  );
 }
 
 main().catch((error: unknown) => {

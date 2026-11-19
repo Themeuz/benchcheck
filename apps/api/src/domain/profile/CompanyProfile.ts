@@ -1,6 +1,11 @@
 import { DomainError } from '../shared/DomainError';
 import { validateProfileContent } from './ProfileValidator';
-import { isActionable, type ChecklistItem, type ProfileContent, type ProfileSnapshot } from './types';
+import {
+  isActionable,
+  type ChecklistItem,
+  type ProfileContent,
+  type ProfileSnapshot,
+} from './types';
 
 export type ProfileStatus = 'active' | 'archived';
 
@@ -64,7 +69,12 @@ export class CompanyProfile {
     this.assertActive();
     const normalized = normalizeContent(content);
     assertValid(normalized);
-    this.state = { ...this.state, content: normalized, hasUnpublishedChanges: true, updatedAt: now };
+    this.state = {
+      ...this.state,
+      content: normalized,
+      hasUnpublishedChanges: true,
+      updatedAt: now,
+    };
   }
 
   /** Publica o conteúdo atual como uma nova versão imutável. */

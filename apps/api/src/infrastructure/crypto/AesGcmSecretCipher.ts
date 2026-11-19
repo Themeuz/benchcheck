@@ -31,7 +31,12 @@ export class AesGcmSecretCipher implements SecretCipher {
     const cipher = createCipheriv('aes-256-gcm', this.key, iv);
     const ciphertext = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
     const tag = cipher.getAuthTag();
-    return [PREFIX, iv.toString('base64'), tag.toString('base64'), ciphertext.toString('base64')].join(':');
+    return [
+      PREFIX,
+      iv.toString('base64'),
+      tag.toString('base64'),
+      ciphertext.toString('base64'),
+    ].join(':');
   }
 
   decrypt(envelope: string): string {
@@ -43,9 +48,14 @@ export class AesGcmSecretCipher implements SecretCipher {
     const decipher = createDecipheriv('aes-256-gcm', this.key, Buffer.from(iv, 'base64'));
     decipher.setAuthTag(Buffer.from(tag, 'base64'));
     try {
-      return Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]).toString('utf8');
+      return Buffer.concat([
+        decipher.update(Buffer.from(data, 'base64')),
+        decipher.final(),
+      ]).toString('utf8');
     } catch {
-      throw new Error('Não foi possível decifrar um segredo: a MASTER_KEY mudou ou o dado foi corrompido.');
+      throw new Error(
+        'Não foi possível decifrar um segredo: a MASTER_KEY mudou ou o dado foi corrompido.',
+      );
     }
   }
 }

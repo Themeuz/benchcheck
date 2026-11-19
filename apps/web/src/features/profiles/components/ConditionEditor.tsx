@@ -35,7 +35,8 @@ export function ConditionEditor({
   if (decisions.length === 0) {
     return (
       <p className="footnote rounded-control bg-fill px-4 py-3">
-        Para mostrar este item só em certos casos, adicione antes dele um item do tipo Decisão (ex.: “Há licença Pro na BIOS?”).
+        Para mostrar este item só em certos casos, adicione antes dele um item do tipo Decisão (ex.:
+        “Há licença Pro na BIOS?”).
       </p>
     );
   }
@@ -44,7 +45,10 @@ export function ConditionEditor({
   const state: SimpleCondition = simple ?? { mode: 'all', rules: [] };
   const update = (next: SimpleCondition) => onChange(fromSimple(next));
 
-  const firstRule = () => ({ itemId: decisions[0]!.id, optionId: decisions[0]!.options[0]?.id ?? '' });
+  const firstRule = () => ({
+    itemId: decisions[0]!.id,
+    optionId: decisions[0]!.options[0]?.id ?? '',
+  });
 
   return (
     <div className="space-y-3">
@@ -52,7 +56,9 @@ export function ConditionEditor({
         ariaLabel="Visibilidade"
         size="sm"
         value={enabled ? 'when' : 'always'}
-        onChange={(v) => onChange(v === 'always' ? null : fromSimple({ mode: 'all', rules: [firstRule()] }))}
+        onChange={(v) =>
+          onChange(v === 'always' ? null : fromSimple({ mode: 'all', rules: [firstRule()] }))
+        }
         options={[
           { value: 'always', label: 'Sempre aparece' },
           { value: 'when', label: 'Só aparece quando…' },
@@ -80,7 +86,10 @@ export function ConditionEditor({
           {state.rules.map((rule, index) => {
             const decision = decisions.find((d) => d.id === rule.itemId);
             const setRule = (patch: Partial<typeof rule>) =>
-              update({ ...state, rules: state.rules.map((r, i) => (i === index ? { ...r, ...patch } : r)) });
+              update({
+                ...state,
+                rules: state.rules.map((r, i) => (i === index ? { ...r, ...patch } : r)),
+              });
             return (
               <div key={index} className="flex flex-wrap items-center gap-2">
                 <select
@@ -100,7 +109,12 @@ export function ConditionEditor({
                   ))}
                 </select>
                 <span className="text-[13px] text-ink-2">for</span>
-                <select aria-label="Resposta" className={`${selectClass} max-w-[40%]`} value={rule.optionId} onChange={(e) => setRule({ optionId: e.target.value })}>
+                <select
+                  aria-label="Resposta"
+                  className={`${selectClass} max-w-[40%]`}
+                  value={rule.optionId}
+                  onChange={(e) => setRule({ optionId: e.target.value })}
+                >
                   {decision?.options.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.label}
@@ -113,14 +127,22 @@ export function ConditionEditor({
                     size="sm"
                     icon="x"
                     aria-label="Remover regra"
-                    onClick={() => update({ ...state, rules: state.rules.filter((_, i) => i !== index) })}
+                    onClick={() =>
+                      update({ ...state, rules: state.rules.filter((_, i) => i !== index) })
+                    }
                   />
                 )}
               </div>
             );
           })}
 
-          <Button variant="plain" size="sm" icon="plus" className="-ml-2" onClick={() => update({ ...state, rules: [...state.rules, firstRule()] })}>
+          <Button
+            variant="plain"
+            size="sm"
+            icon="plus"
+            className="-ml-2"
+            onClick={() => update({ ...state, rules: [...state.rules, firstRule()] })}
+          >
             Adicionar regra
           </Button>
         </div>

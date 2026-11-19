@@ -1,4 +1,9 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { cn } from '../lib/format';
 
 const control =
@@ -42,12 +47,24 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   containerClassName?: string;
 };
 
-export function TextField({ label, hint, error, className, containerClassName, id, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  hint,
+  error,
+  className,
+  containerClassName,
+  id,
+  ...rest
+}: TextFieldProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
     <FieldShell label={label} hint={hint} error={error} id={fieldId} className={containerClassName}>
-      <input id={fieldId} className={cn(control, 'h-10', error && 'border-critical', className)} {...rest} />
+      <input
+        id={fieldId}
+        className={cn(control, 'h-10', error && 'border-critical', className)}
+        {...rest}
+      />
     </FieldShell>
   );
 }
@@ -59,12 +76,24 @@ type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   containerClassName?: string;
 };
 
-export function TextArea({ label, hint, error, className, containerClassName, id, ...rest }: TextAreaProps) {
+export function TextArea({
+  label,
+  hint,
+  error,
+  className,
+  containerClassName,
+  id,
+  ...rest
+}: TextAreaProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
     <FieldShell label={label} hint={hint} error={error} id={fieldId} className={containerClassName}>
-      <textarea id={fieldId} className={cn(control, 'min-h-24 resize-y py-2.5 leading-[1.45]', className)} {...rest} />
+      <textarea
+        id={fieldId}
+        className={cn(control, 'min-h-24 resize-y py-2.5 leading-[1.45]', className)}
+        {...rest}
+      />
     </FieldShell>
   );
 }
@@ -131,7 +160,10 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={cn('inline-flex max-w-full flex-wrap rounded-[9px] bg-fill p-[2px]', disabled && 'opacity-50')}
+      className={cn(
+        'inline-flex max-w-full flex-wrap rounded-[9px] bg-fill p-[2px]',
+        disabled && 'opacity-50',
+      )}
     >
       {options.map((o) => {
         const active = o.value === value;

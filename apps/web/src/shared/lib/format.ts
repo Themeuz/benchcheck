@@ -17,6 +17,7 @@ export function formatRelative(iso: string): string {
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export const cn = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(' ');
+export const cn = (...classes: Array<string | false | null | undefined>) =>
+  classes.filter(Boolean).join(' ');
 
 export const newId = () => crypto.randomUUID().slice(0, 8);

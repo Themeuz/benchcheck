@@ -1,6 +1,8 @@
 import type { ChecklistItem, ProfileContent, ProfileSnapshot } from '../src/domain';
 
-export const item = (overrides: Partial<ChecklistItem> & Pick<ChecklistItem, 'id'>): ChecklistItem => ({
+export const item = (
+  overrides: Partial<ChecklistItem> & Pick<ChecklistItem, 'id'>,
+): ChecklistItem => ({
   kind: 'task',
   title: `Item ${overrides.id}`,
   instructions: '',
@@ -74,7 +76,11 @@ export const windowsContent = (): ProfileContent => ({
       title: 'Contas',
       icon: null,
       items: [
-        item({ id: 'domain-join', title: 'Ingressar no domínio {{domain}}', instructions: 'Senha: {{adminPassword}}' }),
+        item({
+          id: 'domain-join',
+          title: 'Ingressar no domínio {{domain}}',
+          instructions: 'Senha: {{adminPassword}}',
+        }),
         item({
           id: 'license-key',
           kind: 'input',

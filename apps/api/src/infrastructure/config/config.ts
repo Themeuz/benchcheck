@@ -21,7 +21,9 @@ export function loadConfig(): AppConfig {
 
   const masterKey = process.env.MASTER_KEY?.trim();
   if (!masterKey) {
-    throw new Error('MASTER_KEY ausente. Rode `pnpm setup:key` na raiz do projeto para gerar o arquivo .env.');
+    throw new Error(
+      'MASTER_KEY ausente. Rode `pnpm setup:key` na raiz do projeto para gerar o arquivo .env.',
+    );
   }
 
   const dbPath = process.env.DATABASE_PATH?.trim() || 'data/benchcheck.db';

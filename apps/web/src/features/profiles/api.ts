@@ -1,4 +1,9 @@
-import type { ProfileDocumentInput, ProfileDto, ProfileSummaryDto, SecretValueDto } from '@benchcheck/contracts';
+import type {
+  ProfileDocumentInput,
+  ProfileDto,
+  ProfileSummaryDto,
+  SecretValueDto,
+} from '@benchcheck/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/lib/api';
 
@@ -36,7 +41,9 @@ export const useCreateProfile = () =>
   useProfileMutation((doc: ProfileDocumentInput) => api.post<ProfileDto>('/api/profiles', doc));
 
 export const useUpdateProfile = (id: string) =>
-  useProfileMutation((doc: ProfileDocumentInput) => api.put<ProfileDto>(`/api/profiles/${id}`, doc));
+  useProfileMutation((doc: ProfileDocumentInput) =>
+    api.put<ProfileDto>(`/api/profiles/${id}`, doc),
+  );
 
 export const usePublishProfile = () =>
   useProfileMutation((id: string) => api.post<ProfileDto>(`/api/profiles/${id}/publish`));

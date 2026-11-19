@@ -34,12 +34,15 @@ export type ItemCommand =
 /* ------------------------------------------------------------------ */
 
 export class StartExecution {
-  constructor(private readonly deps: Pick<Deps, 'profiles' | 'executions' | 'clock' | 'ids' | 'settings'>) {}
+  constructor(
+    private readonly deps: Pick<Deps, 'profiles' | 'executions' | 'clock' | 'ids' | 'settings'>,
+  ) {}
 
   async execute(profileId: string, asset: Asset): Promise<ExecutionLog> {
     const profile = await this.deps.profiles.findById(profileId);
     if (!profile) throw DomainError.notFound('Perfil', profileId);
-    if (profile.status === 'archived') throw DomainError.rule('Perfil arquivado não pode iniciar atendimentos.');
+    if (profile.status === 'archived')
+      throw DomainError.rule('Perfil arquivado não pode iniciar atendimentos.');
 
     const snapshot = await this.deps.profiles.findLatestVersion(profileId);
     if (!snapshot) throw DomainError.rule('Publique o perfil antes de iniciar um atendimento.');

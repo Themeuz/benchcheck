@@ -1,0 +1,170 @@
+# BenchCheck
+
+Double checking e padronização de formatação de máquinas para suporte de TI.
+
+Cada cliente tem regras próprias de sistema operacional, contas, rede, VPN, softwares e periféricos. O BenchCheck guarda essas regras em **perfis de empresa**. Na bancada, você escolhe o perfil, informa o hostname e segue um checklist que se adapta às respostas. Assim nenhum passo é esquecido antes da entrega.
+
+- **Perfis versionados.** O checklist fica dividido por categorias, com instruções detalhadas e variáveis como `{{domain}}` e `{{printerIp}}`. Cada publicação gera uma versão imutável.
+- **Regras condicionais.** Itens de _decisão_ (por exemplo "Há licença Pro na BIOS?") mostram ou escondem os itens seguintes.
+- **Pontos de bloqueio e itens críticos.** Um ponto de bloqueio trava os próximos passos até ser resolvido. Itens críticos impedem concluir o atendimento.
+- **Execução auditável.** Você marca e desmarca itens, registra valores (serial, chave), anota observações e acompanha o progresso em tempo real. Toda ação entra numa trilha de eventos.
+- **Segredos protegidos.** Senhas e chaves são cifradas no banco (AES-256-GCM), ficam mascaradas na tela e nunca entram em exportações nem relatórios.
+- **Relatório de entrega.** Página pronta para imprimir ou salvar em PDF, e download em Markdown.
+
+![Execução do checklist com decisões, itens críticos, variáveis e progresso](docs/screenshots/execucao.png)
+
+| Atendimentos                                       | Editor de perfil                                        | Editor de item                                      |
+| -------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
+| ![Atendimentos](docs/screenshots/atendimentos.png) | ![Editor de perfil](docs/screenshots/editor-perfil.png) | ![Editor de item](docs/screenshots/editor-item.png) |
+
+---
+
+## Início rápido
+
+Pré-requisitos: **Node.js 22.12+** e **pnpm 10** (`corepack enable`).
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm setup:key
+```
+
+```bash
+pnpm db:seed
+```
+
+```bash
+pnpm dev
+```
+
+- `pnpm setup:key` cria o `.env` com uma `MASTER_KEY` aleatória. **Guarde uma cópia dela.**
+- `pnpm db:seed` é opcional e cria os perfis de exemplo "Empresa X" e "Empresa Y".
+- `pnpm dev` sobe a API (http://localhost:4317) e o frontend (http://localhost:5173).
+
+### Uso diário (processo único)
+
+```bash
+pnpm build && pnpm start
+```
+
+Abra http://localhost:4317. Em produção, a API serve o frontend compilado.
+
+> ⚠️ **A `MASTER_KEY` é a única forma de decifrar os segredos.** Se ela se perder, as senhas cadastradas nos perfis precisam ser digitadas de novo. Guarde-a em um gerenciador de senhas.
+
+### Scripts
+
+| Comando                        | O que faz                                                     |
+| ------------------------------ | ------------------------------------------------------------- |
+| `pnpm dev`                     | API + Web com recarga automática                              |
+| `pnpm build` / `pnpm start`    | Build do frontend e servidor único em `:4317`                 |
+| `pnpm test`                    | Testes de domínio, integração (API + SQLite em memória) e web |
+| `pnpm typecheck` / `pnpm lint` | Verificação de tipos e lint (inclui regras de camadas)        |
+| `pnpm setup:key`               | Gera a `MASTER_KEY` (idempotente: nunca sobrescreve)          |
+| `pnpm db:seed`                 | Perfis de exemplo                                             |
+| `pnpm db:backup`               | Cópia consistente do SQLite em `backups/`                     |
+| `pnpm db:generate`             | Gera uma migration após alterar `schema.ts`                   |
+
+---
+
+## Arquitetura
+
+Monorepo TypeScript (pnpm workspaces) com **Clean Architecture** no backend:
+
+```
+benchcheck/
+├── packages/
+│   └── contracts/            # Schemas Zod + tipos compartilhados (API ⇄ Web)
+├── apps/
+│   ├── api/
+│   │   ├── src/
+│   │   │   ├── domain/           # Regras de negócio puras (sem dependências externas)
+│   │   │   │   ├── profile/      #   CompanyProfile, validação do documento
+│   │   │   │   ├── execution/    #   ExecutionLog, avaliação de visibilidade/gates/progresso
+│   │   │   │   ├── rules/        #   Condition (answerIs/and/or/not), templates {{var}}
+│   │   │   │   └── shared/       #   DomainError
+│   │   │   ├── application/      # Casos de uso + portas (interfaces)
+│   │   │   ├── infrastructure/   # SQLite/Drizzle, AES-GCM, YAML, relatório Markdown, config
+│   │   │   ├── presentation/     # HTTP (Fastify): rotas, mapeadores DTO, tratamento de erros
+│   │   │   ├── container.ts      # Composition root (injeção de dependências manual)
+│   │   │   └── main.ts
+│   │   ├── drizzle/              # Migrations SQL versionadas
+│   │   ├── scripts/              # setup-key, seed, backup
+│   │   └── test/                 # unit/ (domínio) e integration/ (HTTP + SQLite)
+│   └── web/
+│       └── src/
+│           ├── app/              # Router e layout
+│           ├── features/
+│           │   ├── profiles/     # Lista, editor, condições, variáveis
+│           │   └── executions/   # Início, checklist, notas, conclusão, relatório
+│           └── shared/           # Design system (ui/), cliente HTTP, utilitários
+└── docs/                         # Arquitetura e ADRs
+```
+
+**Regra de dependência:** `presentation → application → domain`. A `infrastructure` implementa as portas de `application`. O ESLint bloqueia imports que violem essa regra (por exemplo, `domain` importando `drizzle-orm`).
+
+Detalhes: [docs/architecture.md](docs/architecture.md). Decisões registradas em [docs/adr](docs/adr).
+
+### Modelo de domínio (resumo)
+
+| Conceito         | Descrição                                                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CompanyProfile` | Agregado editado como documento (rascunho). `publish()` gera `ProfileSnapshot` imutável (v1, v2…).                                                                            |
+| `ChecklistItem`  | `task` (marcar), `decision` (pergunta com opções), `input` (registrar valor), `info` (lembrete). Possui `severity`, `isGate`, `visibleWhen`, anexos.                          |
+| `Condition`      | `answerIs(decisão, opção)` combinável com `and` / `or` / `not`. Só pode referenciar decisões **anteriores**, o que elimina ciclos por construção.                             |
+| `ExecutionLog`   | Agregado do atendimento. Guarda uma cópia congelada da versão do perfil, o estado de cada item, notas e eventos. Aplica as regras de visibilidade, bloqueio, N/A e conclusão. |
+
+Regras de conclusão:
+
+- Itens **críticos** ou **pontos de bloqueio** visíveis e pendentes **impedem** concluir.
+- Outras pendências exigem confirmação explícita e ficam registradas como "concluído com pendências".
+- "Não se aplica" exige justificativa e não vale para itens críticos nem para pontos de bloqueio.
+
+### API
+
+| Método         | Rota                                                    | Descrição                                                           |
+| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------- |
+| GET/POST       | `/api/profiles`                                         | Listar / criar                                                      |
+| GET/PUT/DELETE | `/api/profiles/:id`                                     | Detalhe / salvar rascunho / excluir (bloqueado se houver histórico) |
+| POST           | `/api/profiles/:id/publish` · `/duplicate` · `/archive` | Publicar versão, duplicar, arquivar                                 |
+| GET            | `/api/profiles/:id/export`                              | YAML **sem segredos**                                               |
+| POST           | `/api/profiles/import`                                  | Importar YAML                                                       |
+| GET            | `/api/profiles/:id/secrets/:key`                        | Revelar segredo (sob demanda)                                       |
+| GET/POST       | `/api/executions`                                       | Listar (filtros: `status`, `profileId`, `search`) / iniciar         |
+| GET            | `/api/executions/:id`                                   | Atendimento com visibilidade, bloqueios e progresso calculados      |
+| PATCH          | `/api/executions/:id/items/:itemId`                     | `check` · `answer` · `input` · `notApplicable`                      |
+| POST           | `/api/executions/:id/notes` · `/complete` · `/abort`    | Notas e finalização                                                 |
+| GET            | `/api/executions/:id/report.md`                         | Relatório em Markdown                                               |
+
+---
+
+## Dados, backup e Git
+
+- O banco fica em `data/benchcheck.db` (SQLite). **Ele nunca vai para o Git**: está no `.gitignore` junto com `.env` e `backups/`.
+- Para versionar os perfis, use **Exportar YAML** no menu do perfil. O arquivo é legível e seguro para um repositório privado, porque segredos saem em branco. Depois de **Importar YAML**, preencha os segredos pela interface.
+- `pnpm db:backup` gera uma cópia consistente do banco, mesmo com o servidor rodando. Para restaurar, use a mesma `MASTER_KEY`.
+
+## Segurança
+
+- Uso **local e individual**: o servidor escuta só em `127.0.0.1` e não tem autenticação, por decisão de projeto ([ADR 0001](docs/adr/0001-stack-e-escopo.md)). Antes de expor na rede, adicione autenticação.
+- Segredos são cifrados com AES-256-GCM (IV aleatório por valor, tag de integridade). Respostas comuns da API nunca incluem segredos.
+- As instruções são renderizadas por um parser próprio, sem HTML bruto, o que evita XSS.
+
+## Publicar no GitHub
+
+```bash
+gh repo create benchcheck --private --source . --push
+```
+
+Ou crie um repositório vazio no GitHub e rode:
+
+```bash
+git remote add origin git@github.com:<seu-usuario>/benchcheck.git
+```
+
+```bash
+git push -u origin main
+```
+
+O workflow em `.github/workflows/ci.yml` roda lint, typecheck, testes e build a cada push.

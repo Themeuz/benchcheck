@@ -36,52 +36,52 @@ export async function createTestApp(): Promise<TestApp> {
 /** Documento no formato da API (contracts), espelhando o cenário real do Windows. */
 export const sampleDocument = (): ProfileDocument =>
   profileDocumentSchema.parse({
-  name: 'Empresa X',
-  description: 'Perfil de integração',
-  variables: [
-    { key: 'domain', label: 'Domínio', isSecret: false, value: 'empresa.local' },
-    { key: 'adminPassword', label: 'Senha do admin local', isSecret: true, value: 'S3nh@Forte!' },
-  ],
-  categories: [
-    {
-      id: 'os',
-      title: 'Sistema Operacional',
-      items: [
-        {
-          id: 'license',
-          kind: 'decision',
-          title: 'Há licença Windows Pro na BIOS/etiqueta?',
-          options: [
-            { id: 'yes', label: 'Sim' },
-            { id: 'no', label: 'Não' },
-          ],
-        },
-        {
-          id: 'install-pro',
-          kind: 'task',
-          title: 'Instalar Windows 11 Pro',
-          severity: 'critical',
-          visibleWhen: { op: 'answerIs', itemId: 'license', optionId: 'yes' },
-        },
-        {
-          id: 'install-home',
-          kind: 'task',
-          title: 'Instalar Windows 11 Home',
-          visibleWhen: { op: 'answerIs', itemId: 'license', optionId: 'no' },
-        },
-      ],
-    },
-    {
-      id: 'accounts',
-      title: 'Contas',
-      items: [
-        {
-          id: 'local-admin',
-          kind: 'task',
-          title: 'Criar usuário local admin',
-          instructions: 'Senha: {{adminPassword}} — domínio {{domain}}',
-        },
-      ],
-    },
-  ],
-});
+    name: 'Empresa X',
+    description: 'Perfil de integração',
+    variables: [
+      { key: 'domain', label: 'Domínio', isSecret: false, value: 'empresa.local' },
+      { key: 'adminPassword', label: 'Senha do admin local', isSecret: true, value: 'S3nh@Forte!' },
+    ],
+    categories: [
+      {
+        id: 'os',
+        title: 'Sistema Operacional',
+        items: [
+          {
+            id: 'license',
+            kind: 'decision',
+            title: 'Há licença Windows Pro na BIOS/etiqueta?',
+            options: [
+              { id: 'yes', label: 'Sim' },
+              { id: 'no', label: 'Não' },
+            ],
+          },
+          {
+            id: 'install-pro',
+            kind: 'task',
+            title: 'Instalar Windows 11 Pro',
+            severity: 'critical',
+            visibleWhen: { op: 'answerIs', itemId: 'license', optionId: 'yes' },
+          },
+          {
+            id: 'install-home',
+            kind: 'task',
+            title: 'Instalar Windows 11 Home',
+            visibleWhen: { op: 'answerIs', itemId: 'license', optionId: 'no' },
+          },
+        ],
+      },
+      {
+        id: 'accounts',
+        title: 'Contas',
+        items: [
+          {
+            id: 'local-admin',
+            kind: 'task',
+            title: 'Criar usuário local admin',
+            instructions: 'Senha: {{adminPassword}} — domínio {{domain}}',
+          },
+        ],
+      },
+    ],
+  });

@@ -1,8 +1,13 @@
 import { describeCondition, renderTemplate, type ExecutionLog } from '../../domain';
 import type { ReportRenderer } from '../../application/ports';
 
-const STATUS_LABEL = { in_progress: 'Em andamento', completed: 'Concluído', aborted: 'Cancelado' } as const;
-const fmt = (d: Date | null) => (d ? d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—');
+const STATUS_LABEL = {
+  in_progress: 'Em andamento',
+  completed: 'Concluído',
+  aborted: 'Cancelado',
+} as const;
+const fmt = (d: Date | null) =>
+  d ? d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—';
 
 /**
  * Relatório de entrega em Markdown. Valores secretos são SEMPRE mascarados.
@@ -29,7 +34,9 @@ export class MarkdownReportRenderer implements ReportRenderer {
     if (s.asset.serialNumber) lines.push(`| Número de série | ${s.asset.serialNumber} |`);
     if (s.asset.model) lines.push(`| Modelo | ${s.asset.model} |`);
     lines.push(`| Técnico | ${s.technician} |`);
-    lines.push(`| Status | ${STATUS_LABEL[s.status]}${s.completedWithPending ? ' (com pendências)' : ''} |`);
+    lines.push(
+      `| Status | ${STATUS_LABEL[s.status]}${s.completedWithPending ? ' (com pendências)' : ''} |`,
+    );
     lines.push(`| Início | ${fmt(s.startedAt)} |`);
     lines.push(`| Fim | ${fmt(s.finishedAt)} |`);
     lines.push(`| Progresso | ${progress.resolved}/${progress.total} (${progress.percent}%) |`, '');
@@ -44,15 +51,22 @@ export class MarkdownReportRenderer implements ReportRenderer {
       for (const item of visibleItems) {
         const state = s.itemStates.get(item.id);
         const resolved = views.get(item.id)?.resolved ?? false;
-        const mark = item.kind === 'info' ? 'ℹ️' : state?.notApplicableReason ? '➖' : resolved ? '✅' : '⬜';
-        const tag = item.severity === 'critical' ? ' **[CRÍTICO]**' : item.severity === 'important' ? ' _[importante]_' : '';
+        const mark =
+          item.kind === 'info' ? 'ℹ️' : state?.notApplicableReason ? '➖' : resolved ? '✅' : '⬜';
+        const tag =
+          item.severity === 'critical'
+            ? ' **[CRÍTICO]**'
+            : item.severity === 'important'
+              ? ' _[importante]_'
+              : '';
         let line = `- ${mark} ${t(item.title)}${tag}`;
         if (item.kind === 'decision' && state?.answerOptionId) {
           line += ` → **${item.options.find((o) => o.id === state.answerOptionId)?.label ?? '?'}**`;
         }
         if (item.kind === 'input' && state?.inputValue) line += ` → \`${state.inputValue}\``;
         if (state?.notApplicableReason) line += ` — N/A: ${state.notApplicableReason}`;
-        if (item.visibleWhen) line += `  \n  _Condição: ${describeCondition(item.visibleWhen, optionLabel)}_`;
+        if (item.visibleWhen)
+          line += `  \n  _Condição: ${describeCondition(item.visibleWhen, optionLabel)}_`;
         lines.push(line);
       }
       lines.push('');

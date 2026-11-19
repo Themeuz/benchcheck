@@ -35,14 +35,28 @@ export function ProfilesPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="title-large">Perfis</h1>
-          <p className="mt-1 text-[17px] text-ink-2">As regras e o checklist de formatação de cada empresa atendida.</p>
+          <p className="mt-1 text-[17px] text-ink-2">
+            As regras e o checklist de formatação de cada empresa atendida.
+          </p>
         </div>
         <div className="flex gap-2">
-          <input ref={fileRef} type="file" accept=".yaml,.yml" className="hidden" onChange={(e) => void onImport(e.target.files?.[0])} />
-          <Button icon="upload" loading={importProfile.isPending} onClick={() => fileRef.current?.click()}>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".yaml,.yml"
+            className="hidden"
+            onChange={(e) => void onImport(e.target.files?.[0])}
+          />
+          <Button
+            icon="upload"
+            loading={importProfile.isPending}
+            onClick={() => fileRef.current?.click()}
+          >
             Importar YAML
           </Button>
-          <LinkButton to="/profiles/new" variant="primary" icon="plus">Adicionar perfil</LinkButton>
+          <LinkButton to="/profiles/new" variant="primary" icon="plus">
+            Adicionar perfil
+          </LinkButton>
         </div>
       </header>
 
@@ -55,7 +69,11 @@ export function ProfilesPage() {
           icon="doc"
           title="Nenhum perfil cadastrado"
           description="Crie o perfil de uma empresa com o sistema operacional, contas, rede e periféricos que ela exige."
-          action={<LinkButton to="/profiles/new" variant="primary" size="lg" icon="plus">Adicionar perfil</LinkButton>}
+          action={
+            <LinkButton to="/profiles/new" variant="primary" size="lg" icon="plus">
+              Adicionar perfil
+            </LinkButton>
+          }
         />
       ) : (
         <Group>
@@ -69,10 +87,15 @@ export function ProfilesPage() {
                 </span>
               }
               title={<span className="font-medium">{p.name}</span>}
-              subtitle={p.description || `${plural(p.categoryCount, 'categoria', 'categorias')}, ${plural(p.itemCount, 'item', 'itens')}`}
+              subtitle={
+                p.description ||
+                `${plural(p.categoryCount, 'categoria', 'categorias')}, ${plural(p.itemCount, 'item', 'itens')}`
+              }
               trailing={
                 <span className="flex items-center gap-2">
-                  <span className="hidden text-[13px] text-ink-3 md:inline">editado {formatRelative(p.updatedAt)}</span>
+                  <span className="hidden text-[13px] text-ink-3 md:inline">
+                    editado {formatRelative(p.updatedAt)}
+                  </span>
                   {p.status === 'archived' ? (
                     <Badge>Arquivado</Badge>
                   ) : p.version === 0 ? (
@@ -91,7 +114,11 @@ export function ProfilesPage() {
       )}
 
       <div className="mx-auto max-w-sm rounded-group bg-surface px-4 py-3 shadow-float">
-        <Toggle checked={showArchived} onChange={setShowArchived} label="Mostrar perfis arquivados" />
+        <Toggle
+          checked={showArchived}
+          onChange={setShowArchived}
+          label="Mostrar perfis arquivados"
+        />
       </div>
     </div>
   );

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CompanyProfile, DomainError, validateProfileContent, type ProfileContent } from '../../src/domain';
+import {
+  CompanyProfile,
+  DomainError,
+  validateProfileContent,
+  type ProfileContent,
+} from '../../src/domain';
 import { item, windowsContent } from '../fixtures';
 
 const now = new Date('2026-01-01T10:00:00Z');
@@ -17,7 +22,14 @@ describe('validateProfileContent', () => {
     const content = windowsContent();
     const bad: ProfileContent = {
       ...content,
-      categories: [{ id: 'c', title: 'C', icon: null, items: [item({ id: 'd', kind: 'decision', options: [{ id: 'a', label: 'A' }] })] }],
+      categories: [
+        {
+          id: 'c',
+          title: 'C',
+          icon: null,
+          items: [item({ id: 'd', kind: 'decision', options: [{ id: 'a', label: 'A' }] })],
+        },
+      ],
     };
     expect(issuesOf(bad).join()).toMatch(/ao menos 2 opções/);
   });
@@ -32,7 +44,14 @@ describe('validateProfileContent', () => {
           icon: null,
           items: [
             item({ id: 'a', visibleWhen: { op: 'answerIs', itemId: 'd', optionId: 'x' } }),
-            item({ id: 'd', kind: 'decision', options: [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }] }),
+            item({
+              id: 'd',
+              kind: 'decision',
+              options: [
+                { id: 'x', label: 'X' },
+                { id: 'y', label: 'Y' },
+              ],
+            }),
           ],
         },
       ],
@@ -50,7 +69,14 @@ describe('validateProfileContent', () => {
           icon: null,
           items: [
             item({ id: 't' }),
-            item({ id: 'd', kind: 'decision', options: [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }] }),
+            item({
+              id: 'd',
+              kind: 'decision',
+              options: [
+                { id: 'x', label: 'X' },
+                { id: 'y', label: 'Y' },
+              ],
+            }),
             item({ id: 'a', visibleWhen: { op: 'answerIs', itemId: 't', optionId: 'x' } }),
             item({ id: 'b', visibleWhen: { op: 'answerIs', itemId: 'd', optionId: 'zzz' } }),
           ],
@@ -67,7 +93,12 @@ describe('validateProfileContent', () => {
       ...windowsContent(),
       variables: [],
       categories: [
-        { id: 'c', title: 'C', icon: null, items: [item({ id: 'x', title: 'Usar {{domain}}' }), item({ id: 'x' })] },
+        {
+          id: 'c',
+          title: 'C',
+          icon: null,
+          items: [item({ id: 'x', title: 'Usar {{domain}}' }), item({ id: 'x' })],
+        },
       ],
     };
     const messages = issuesOf(bad).join('\n');
@@ -102,7 +133,9 @@ describe('CompanyProfile', () => {
             id: 'c',
             title: '  Título  ',
             icon: null,
-            items: [item({ id: 'i', kind: 'info', isGate: true, options: [{ id: 'a', label: 'A' }] })],
+            items: [
+              item({ id: 'i', kind: 'info', isGate: true, options: [{ id: 'a', label: 'A' }] }),
+            ],
           },
         ],
       },

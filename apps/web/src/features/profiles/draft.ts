@@ -24,7 +24,12 @@ export interface Draft {
   categories: ChecklistCategoryDto[];
 }
 
-export const emptyDraft = (): Draft => ({ name: '', description: '', variables: [], categories: [] });
+export const emptyDraft = (): Draft => ({
+  name: '',
+  description: '',
+  variables: [],
+  categories: [],
+});
 
 export const toDraft = (p: ProfileDto): Draft => ({
   name: p.name,
@@ -53,13 +58,24 @@ export const newItem = (kind: ItemKind = 'task'): ChecklistItemDto => ({
   instructions: '',
   severity: 'normal',
   isGate: false,
-  options: kind === 'decision' ? [{ id: newId(), label: 'Sim' }, { id: newId(), label: 'Não' }] : [],
+  options:
+    kind === 'decision'
+      ? [
+          { id: newId(), label: 'Sim' },
+          { id: newId(), label: 'Não' },
+        ]
+      : [],
   input: kind === 'input' ? { label: 'Valor', placeholder: '', pattern: null } : null,
   visibleWhen: null,
   attachments: [],
 });
 
-export const newCategory = (title: string): ChecklistCategoryDto => ({ id: newId(), title, icon: null, items: [] });
+export const newCategory = (title: string): ChecklistCategoryDto => ({
+  id: newId(),
+  title,
+  icon: null,
+  items: [],
+});
 
 export const CATEGORY_SUGGESTIONS = [
   'Sistema Operacional',
@@ -101,12 +117,18 @@ export interface SimpleCondition {
 /** Converte a condição para o formato editável na UI, ou `null` se for avançada (not/aninhada). */
 export function toSimple(condition: Condition | null): SimpleCondition | null | 'advanced' {
   if (!condition) return null;
-  if (condition.op === 'answerIs') return { mode: 'all', rules: [{ itemId: condition.itemId, optionId: condition.optionId }] };
-  const list = condition.op === 'and' ? condition.all : condition.op === 'or' ? condition.any : null;
+  if (condition.op === 'answerIs')
+    return { mode: 'all', rules: [{ itemId: condition.itemId, optionId: condition.optionId }] };
+  const list =
+    condition.op === 'and' ? condition.all : condition.op === 'or' ? condition.any : null;
   if (list && list.every((c) => c.op === 'answerIs')) {
     return {
       mode: condition.op === 'and' ? 'all' : 'any',
-      rules: list.map((c) => (c.op === 'answerIs' ? { itemId: c.itemId, optionId: c.optionId } : { itemId: '', optionId: '' })),
+      rules: list.map((c) =>
+        c.op === 'answerIs'
+          ? { itemId: c.itemId, optionId: c.optionId }
+          : { itemId: '', optionId: '' },
+      ),
     };
   }
   return 'advanced';
@@ -116,13 +138,20 @@ export function fromSimple(simple: SimpleCondition | null): Condition | null {
   if (!simple) return null;
   const rules = simple.rules.filter((r) => r.itemId && r.optionId);
   if (rules.length === 0) return null;
-  const leaves: Condition[] = rules.map((r) => ({ op: 'answerIs', itemId: r.itemId, optionId: r.optionId }));
+  const leaves: Condition[] = rules.map((r) => ({
+    op: 'answerIs',
+    itemId: r.itemId,
+    optionId: r.optionId,
+  }));
   if (leaves.length === 1) return leaves[0]!;
   return simple.mode === 'all' ? { op: 'and', all: leaves } : { op: 'or', any: leaves };
 }
 
 /** Descrição legível: "Licença = Não e Caminho = Home". */
-export function describeCondition(condition: Condition | null, decisions: Map<string, ChecklistItemDto>): string | null {
+export function describeCondition(
+  condition: Condition | null,
+  decisions: Map<string, ChecklistItemDto>,
+): string | null {
   if (!condition) return null;
   const walk = (c: Condition): string => {
     switch (c.op) {
@@ -143,7 +172,10 @@ export function describeCondition(condition: Condition | null, decisions: Map<st
 }
 
 /** Decisões que aparecem antes do item (únicas referências válidas em condições). */
-export function decisionsBefore(categories: ChecklistCategoryDto[], itemId: string | null): ChecklistItemDto[] {
+export function decisionsBefore(
+  categories: ChecklistCategoryDto[],
+  itemId: string | null,
+): ChecklistItemDto[] {
   const out: ChecklistItemDto[] = [];
   for (const c of categories) {
     for (const i of c.items) {

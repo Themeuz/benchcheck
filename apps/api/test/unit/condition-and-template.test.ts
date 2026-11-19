@@ -12,9 +12,15 @@ describe('evaluateCondition', () => {
   const lookup = (id: string) => answers[id];
 
   it('avalia answerIs', () => {
-    expect(evaluateCondition({ op: 'answerIs', itemId: 'license', optionId: 'no' }, lookup)).toBe(true);
-    expect(evaluateCondition({ op: 'answerIs', itemId: 'license', optionId: 'yes' }, lookup)).toBe(false);
-    expect(evaluateCondition({ op: 'answerIs', itemId: 'unknown', optionId: 'x' }, lookup)).toBe(false);
+    expect(evaluateCondition({ op: 'answerIs', itemId: 'license', optionId: 'no' }, lookup)).toBe(
+      true,
+    );
+    expect(evaluateCondition({ op: 'answerIs', itemId: 'license', optionId: 'yes' }, lookup)).toBe(
+      false,
+    );
+    expect(evaluateCondition({ op: 'answerIs', itemId: 'unknown', optionId: 'x' }, lookup)).toBe(
+      false,
+    );
   });
 
   it('avalia and/or/not aninhados', () => {

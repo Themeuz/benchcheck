@@ -1,4 +1,8 @@
-import type { ChecklistItemDto, ExecutionItemViewDto, UpdateExecutionItemInput } from '@benchcheck/contracts';
+import type {
+  ChecklistItemDto,
+  ExecutionItemViewDto,
+  UpdateExecutionItemInput,
+} from '@benchcheck/contracts';
 import { useRef, useState, type ReactNode } from 'react';
 import { cn } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
@@ -32,7 +36,15 @@ function StatusGlyph({ icon, done }: { icon: IconName; done: boolean }) {
   );
 }
 
-export function ChecklistItemRow({ item, view, readOnly, lockedBy, renderVariable, onCommand, onNote }: Props) {
+export function ChecklistItemRow({
+  item,
+  view,
+  readOnly,
+  lockedBy,
+  renderVariable,
+  onCommand,
+  onNote,
+}: Props) {
   const [showDetails, setShowDetails] = useState(!view.resolved);
   const [naOpen, setNaOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -89,9 +101,17 @@ export function ChecklistItemRow({ item, view, readOnly, lockedBy, renderVariabl
               <InlineText text={item.title} renderVariable={renderVariable} />
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
-              {item.severity === 'critical' && <Badge tone="critical" icon="alert">Crítico</Badge>}
+              {item.severity === 'critical' && (
+                <Badge tone="critical" icon="alert">
+                  Crítico
+                </Badge>
+              )}
               {item.severity === 'important' && <Badge tone="important">Importante</Badge>}
-              {item.isGate && !view.resolved && <Badge tone="neutral" icon="lock">Bloqueia os próximos</Badge>}
+              {item.isGate && !view.resolved && (
+                <Badge tone="neutral" icon="lock">
+                  Bloqueia os próximos
+                </Badge>
+              )}
               {view.locked && lockedBy && <span className="footnote">Aguardando “{lockedBy}”</span>}
               {isNA && <span className="footnote">Não se aplica: {view.notApplicableReason}</span>}
             </div>
@@ -99,21 +119,61 @@ export function ChecklistItemRow({ item, view, readOnly, lockedBy, renderVariabl
 
           {!readOnly && item.kind !== 'info' && (
             <div className="relative -mt-1 -mr-2">
-              <Button variant="ghost" size="sm" icon="more" aria-label="Mais ações" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
+              <Button
+                variant="ghost"
+                size="sm"
+                icon="more"
+                aria-label="Mais ações"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((o) => !o)}
+              />
               {menuOpen && (
                 <>
-                  <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-                  <div role="menu" className="absolute top-9 right-0 z-20 w-56 animate-[toast-in_180ms_var(--ease-spring)] overflow-hidden rounded-[12px] bg-surface py-1 shadow-sheet">
-                    <MenuItem icon="note" onClick={() => { setMenuOpen(false); onNote(); }}>Anotar sobre este item</MenuItem>
+                  <div
+                    className="fixed inset-0 z-10"
+                    onClick={() => setMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    role="menu"
+                    className="absolute top-9 right-0 z-20 w-56 animate-[toast-in_180ms_var(--ease-spring)] overflow-hidden rounded-[12px] bg-surface py-1 shadow-sheet"
+                  >
+                    <MenuItem
+                      icon="note"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onNote();
+                      }}
+                    >
+                      Anotar sobre este item
+                    </MenuItem>
                     {canMarkNA && !isNA && !view.locked && (
-                      <MenuItem icon="stop" onClick={() => { setMenuOpen(false); setNaOpen(true); }}>Não se aplica…</MenuItem>
+                      <MenuItem
+                        icon="stop"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setNaOpen(true);
+                        }}
+                      >
+                        Não se aplica…
+                      </MenuItem>
                     )}
                     {isNA && (
-                      <MenuItem icon="stop" onClick={() => { setMenuOpen(false); onCommand({ action: 'notApplicable', reason: null }); }}>
+                      <MenuItem
+                        icon="stop"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onCommand({ action: 'notApplicable', reason: null });
+                        }}
+                      >
                         Voltar a aplicar
                       </MenuItem>
                     )}
-                    {!canMarkNA && !isNA && <p className="footnote px-3.5 py-2">Itens críticos e bloqueantes não podem ser marcados como “não se aplica”.</p>}
+                    {!canMarkNA && !isNA && (
+                      <p className="footnote px-3.5 py-2">
+                        Itens críticos e bloqueantes não podem ser marcados como “não se aplica”.
+                      </p>
+                    )}
                   </div>
                 </>
               )}
@@ -127,7 +187,12 @@ export function ChecklistItemRow({ item, view, readOnly, lockedBy, renderVariabl
               ariaLabel={item.title}
               disabled={disabled}
               value={view.answerOptionId}
-              onChange={(optionId) => onCommand({ action: 'answer', optionId: optionId === view.answerOptionId ? null : optionId })}
+              onChange={(optionId) =>
+                onCommand({
+                  action: 'answer',
+                  optionId: optionId === view.answerOptionId ? null : optionId,
+                })
+              }
               options={item.options.map((o) => ({ value: o.id, label: o.label }))}
             />
           </div>
@@ -149,7 +214,9 @@ export function ChecklistItemRow({ item, view, readOnly, lockedBy, renderVariabl
           <>
             {showDetails ? (
               <div className="mt-2.5 space-y-2">
-                {item.instructions.trim() && <RichText text={item.instructions} renderVariable={renderVariable} />}
+                {item.instructions.trim() && (
+                  <RichText text={item.instructions} renderVariable={renderVariable} />
+                )}
                 {item.attachments.length > 0 && (
                   <ul className="flex flex-wrap gap-2">
                     {item.attachments.map((a, i) => (
@@ -170,7 +237,11 @@ export function ChecklistItemRow({ item, view, readOnly, lockedBy, renderVariabl
               </div>
             ) : null}
             {view.resolved && (
-              <button type="button" onClick={() => setShowDetails((s) => !s)} className="mt-1 text-[13px] font-medium text-action hover:underline">
+              <button
+                type="button"
+                onClick={() => setShowDetails((s) => !s)}
+                className="mt-1 text-[13px] font-medium text-action hover:underline"
+              >
                 {showDetails ? 'Ocultar instruções' : 'Ver instruções'}
               </button>
             )}
@@ -191,9 +262,22 @@ export function ChecklistItemRow({ item, view, readOnly, lockedBy, renderVariabl
   );
 }
 
-function MenuItem({ icon, onClick, children }: { icon: IconName; onClick: () => void; children: ReactNode }) {
+function MenuItem({
+  icon,
+  onClick,
+  children,
+}: {
+  icon: IconName;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
-    <button type="button" role="menuitem" onClick={onClick} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[14px] hover:bg-fill">
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[14px] hover:bg-fill"
+    >
       <Icon name={icon} size={16} className="text-ink-2" />
       {children}
     </button>
@@ -284,14 +368,22 @@ function NotApplicableDialog({
       title="Não se aplica"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button variant="primary" disabled={!reason.trim()} onClick={() => onConfirm(reason.trim())}>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!reason.trim()}
+            onClick={() => onConfirm(reason.trim())}
+          >
             Marcar como não se aplica
           </Button>
         </>
       }
     >
-      <p className="mb-4 text-[15px] text-ink-2">“{title}” sai das pendências. A justificativa aparece no relatório.</p>
+      <p className="mb-4 text-[15px] text-ink-2">
+        “{title}” sai das pendências. A justificativa aparece no relatório.
+      </p>
       <TextArea
         label="Justificativa"
         placeholder="Ex.: cliente não usa impressora nesta filial"

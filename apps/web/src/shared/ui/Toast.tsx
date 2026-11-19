@@ -8,7 +8,9 @@ interface ToastItem {
   tone: 'default' | 'error';
 }
 
-const ToastContext = createContext<{ show: (message: string, tone?: ToastItem['tone']) => void } | null>(null);
+const ToastContext = createContext<{
+  show: (message: string, tone?: ToastItem['tone']) => void;
+} | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
@@ -16,7 +18,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((message: string, tone: ToastItem['tone'] = 'default') => {
     const id = Date.now() + Math.random();
     setItems((list) => [...list.slice(-2), { id, message, tone }]);
-    setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), tone === 'error' ? 6000 : 2800);
+    setTimeout(
+      () => setItems((list) => list.filter((t) => t.id !== id)),
+      tone === 'error' ? 6000 : 2800,
+    );
   }, []);
 
   const value = useMemo(() => ({ show }), [show]);
@@ -24,7 +29,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="no-print pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
+      <div
+        className="no-print pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex flex-col items-center gap-2 px-4"
+        aria-live="polite"
+      >
         {items.map((t) => (
           <div
             key={t.id}

@@ -1,4 +1,10 @@
-import type { Asset, CompanyProfile, ExecutionLog, ExecutionStatus, ProfileSnapshot } from '../domain';
+import type {
+  Asset,
+  CompanyProfile,
+  ExecutionLog,
+  ExecutionStatus,
+  ProfileSnapshot,
+} from '../domain';
 
 /* Portas (interfaces) implementadas pela camada de infraestrutura. */
 

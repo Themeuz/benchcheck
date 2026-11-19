@@ -7,7 +7,8 @@ type Variant = 'primary' | 'secondary' | 'plain' | 'destructive' | 'ghost';
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-action text-white hover:bg-action-hover active:brightness-95 disabled:bg-fill-strong disabled:text-ink-3',
+  primary:
+    'bg-action text-white hover:bg-action-hover active:brightness-95 disabled:bg-fill-strong disabled:text-ink-3',
   secondary: 'bg-fill text-ink hover:bg-fill-strong disabled:text-ink-3',
   plain: 'text-action hover:bg-action-soft disabled:text-ink-3',
   destructive: 'text-critical hover:bg-critical-soft disabled:text-ink-3',
@@ -39,7 +40,16 @@ export function buttonStyles(variant: Variant, size: Size, iconOnly = false, cla
   );
 }
 
-export function Button({ variant = 'secondary', size = 'md', icon, loading, className, children, disabled, ...rest }: ButtonProps) {
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  icon,
+  loading,
+  className,
+  children,
+  disabled,
+  ...rest
+}: ButtonProps) {
   return (
     <button
       type="button"
@@ -73,7 +83,10 @@ export function LinkButton({
 export function Spinner({ className }: { className?: string }) {
   return (
     <span
-      className={cn('inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent opacity-70', className)}
+      className={cn(
+        'inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent opacity-70',
+        className,
+      )}
       role="status"
       aria-label="Carregando"
     />

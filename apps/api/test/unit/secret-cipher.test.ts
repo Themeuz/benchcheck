@@ -20,6 +20,8 @@ describe('AesGcmSecretCipher', () => {
   });
 
   it('rejeita chave com tamanho errado', () => {
-    expect(() => new AesGcmSecretCipher(Buffer.from('curta').toString('base64'))).toThrow(/32 bytes/);
+    expect(() => new AesGcmSecretCipher(Buffer.from('curta').toString('base64'))).toThrow(
+      /32 bytes/,
+    );
   });
 });

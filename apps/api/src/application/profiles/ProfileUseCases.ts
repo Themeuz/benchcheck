@@ -35,7 +35,10 @@ async function loadProfile(profiles: ProfileRepository, id: string): Promise<Com
   return profile;
 }
 
-function toContent(doc: ProfileDocumentCommand, previous: readonly ProfileVariable[] = []): ProfileContent {
+function toContent(
+  doc: ProfileDocumentCommand,
+  previous: readonly ProfileVariable[] = [],
+): ProfileContent {
   const previousByKey = new Map(previous.map((v) => [v.key, v]));
   return {
     name: doc.name,
@@ -69,7 +72,11 @@ export class GetProfile {
 export class CreateProfile {
   constructor(private readonly deps: Pick<Deps, 'profiles' | 'clock' | 'ids'>) {}
   async execute(doc: ProfileDocumentCommand): Promise<CompanyProfile> {
-    const profile = CompanyProfile.create(this.deps.ids.next(), toContent(doc), this.deps.clock.now());
+    const profile = CompanyProfile.create(
+      this.deps.ids.next(),
+      toContent(doc),
+      this.deps.clock.now(),
+    );
     await this.deps.profiles.save(profile);
     return profile;
   }

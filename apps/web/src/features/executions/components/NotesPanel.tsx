@@ -29,14 +29,20 @@ export const NotesPanel = forwardRef<HTMLTextAreaElement, Props>(function NotesP
 
   return (
     <section className="rounded-group bg-surface p-4 shadow-float" aria-labelledby="notes-title">
-      <h2 id="notes-title" className="headline mb-3">Notas</h2>
+      <h2 id="notes-title" className="headline mb-3">
+        Notas
+      </h2>
 
       {!readOnly && (
         <div className="mb-4">
           {attachTo && (
             <div className="mb-2 flex items-center gap-1.5">
               <Badge tone="action">Sobre: {titleOf(attachTo)}</Badge>
-              <button type="button" onClick={onClearAttach} className="text-[12px] text-ink-2 hover:text-ink">
+              <button
+                type="button"
+                onClick={onClearAttach}
+                className="text-[12px] text-ink-2 hover:text-ink"
+              >
                 remover
               </button>
             </div>
@@ -54,7 +60,13 @@ export const NotesPanel = forwardRef<HTMLTextAreaElement, Props>(function NotesP
           />
           <div className="mt-2 flex items-center justify-between">
             <span className="footnote">Ctrl + Enter para salvar</span>
-            <Button size="sm" variant="primary" disabled={!text.trim()} loading={saving} onClick={() => void submit()}>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={!text.trim()}
+              loading={saving}
+              onClick={() => void submit()}
+            >
               Adicionar nota
             </Button>
           </div>

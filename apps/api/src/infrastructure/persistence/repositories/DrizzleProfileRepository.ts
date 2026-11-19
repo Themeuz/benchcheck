@@ -60,7 +60,10 @@ export class DrizzleProfileRepository implements ProfileRepository {
       };
       tx.insert(profiles)
         .values(row)
-        .onConflictDoUpdate({ target: profiles.id, set: { ...row, id: undefined, createdAt: undefined } })
+        .onConflictDoUpdate({
+          target: profiles.id,
+          set: { ...row, id: undefined, createdAt: undefined },
+        })
         .run();
 
       // O conteúdo é um documento: substituímos filhos de forma atômica.
@@ -82,11 +85,21 @@ export class DrizzleProfileRepository implements ProfileRepository {
 
       content.categories.forEach((category, position) => {
         tx.insert(checklistCategories)
-          .values({ profileId: state.id, id: category.id, title: category.title, icon: category.icon, position })
+          .values({
+            profileId: state.id,
+            id: category.id,
+            title: category.title,
+            icon: category.icon,
+            position,
+          })
           .run();
         if (category.items.length > 0) {
           tx.insert(checklistItems)
-            .values(category.items.map((item, itemPosition) => toItemRow(state.id, category.id, itemPosition, item)))
+            .values(
+              category.items.map((item, itemPosition) =>
+                toItemRow(state.id, category.id, itemPosition, item),
+              ),
+            )
             .run();
         }
       });
@@ -147,7 +160,14 @@ export class DrizzleProfileRepository implements ProfileRepository {
     return rows.map((row) => {
       const vars: ProfileVariable[] = variables
         .filter((v) => v.profileId === row.id)
-        .map((v) => this.codec.decodeVariableValue({ key: v.key, label: v.label, value: v.value, isSecret: v.isSecret }));
+        .map((v) =>
+          this.codec.decodeVariableValue({
+            key: v.key,
+            label: v.label,
+            value: v.value,
+            isSecret: v.isSecret,
+          }),
+        );
 
       const cats: ChecklistCategory[] = categories
         .filter((c) => c.profileId === row.id)
@@ -155,7 +175,9 @@ export class DrizzleProfileRepository implements ProfileRepository {
           id: c.id,
           title: c.title,
           icon: c.icon,
-          items: items.filter((i) => i.profileId === row.id && i.categoryId === c.id).map(fromItemRow),
+          items: items
+            .filter((i) => i.profileId === row.id && i.categoryId === c.id)
+            .map(fromItemRow),
         }));
 
       return CompanyProfile.restore({
@@ -165,7 +187,12 @@ export class DrizzleProfileRepository implements ProfileRepository {
         hasUnpublishedChanges: row.hasUnpublishedChanges,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
-        content: { name: row.name, description: row.description, variables: vars, categories: cats },
+        content: {
+          name: row.name,
+          description: row.description,
+          variables: vars,
+          categories: cats,
+        },
       });
     });
   }
