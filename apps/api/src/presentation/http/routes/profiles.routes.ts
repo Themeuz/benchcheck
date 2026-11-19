@@ -1,0 +1,86 @@
+import { profileDocumentSchema, type SecretValueDto } from '@benchcheck/contracts';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { Container } from '../../../container';
+import { toProfileDto, toProfileSummaryDto } from '../mappers';
+
+const idParams = z.object({ id: z.string().min(1) });
+const secretParams = idParams.extend({ key: z.string().min(1) });
+const listQuery = z.object({ includeArchived: z.enum(['true', 'false']).optional() });
+const archiveBody = z.object({ archived: z.boolean() });
+
+const slug = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '') || 'perfil';
+
+export function profileRoutes(app: FastifyInstance, c: Container) {
+  app.get('/api/profiles', async (req) => {
+    const { includeArchived } = listQuery.parse(req.query);
+    const profiles = await c.profiles.list.execute(includeArchived === 'true');
+    return profiles.map(toProfileSummaryDto);
+  });
+
+  app.post('/api/profiles', async (req, reply) => {
+    const doc = profileDocumentSchema.parse(req.body);
+    const profile = await c.profiles.create.execute(doc);
+    return reply.status(201).send(toProfileDto(profile));
+  });
+
+  app.get('/api/profiles/:id', async (req) => {
+    const { id } = idParams.parse(req.params);
+    return toProfileDto(await c.profiles.get.execute(id));
+  });
+
+  app.put('/api/profiles/:id', async (req) => {
+    const { id } = idParams.parse(req.params);
+    const doc = profileDocumentSchema.parse(req.body);
+    return toProfileDto(await c.profiles.update.execute(id, doc));
+  });
+
+  app.delete('/api/profiles/:id', async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    await c.profiles.delete.execute(id);
+    return reply.status(204).send();
+  });
+
+  app.post('/api/profiles/:id/publish', async (req) => {
+    const { id } = idParams.parse(req.params);
+    return toProfileDto(await c.profiles.publish.execute(id));
+  });
+
+  app.post('/api/profiles/:id/duplicate', async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    return reply.status(201).send(toProfileDto(await c.profiles.duplicate.execute(id)));
+  });
+
+  app.post('/api/profiles/:id/archive', async (req) => {
+    const { id } = idParams.parse(req.params);
+    const { archived } = archiveBody.parse(req.body);
+    return toProfileDto(await c.profiles.setArchived.execute(id, archived));
+  });
+
+  app.get('/api/profiles/:id/secrets/:key', async (req): Promise<SecretValueDto> => {
+    const { id, key } = secretParams.parse(req.params);
+    return { key, value: await c.profiles.revealSecret.execute(id, key) };
+  });
+
+  app.get('/api/profiles/:id/export', async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    const content = await c.profiles.export.execute(id);
+    return reply
+      .header('Content-Type', 'application/yaml; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="${slug(content.name)}.benchcheck.yaml"`)
+      .send(c.yaml.serialize(content));
+  });
+
+  app.post('/api/profiles/import', async (req, reply) => {
+    const { yaml } = z.object({ yaml: z.string().min(1).max(1_000_000) }).parse(req.body);
+    const doc = profileDocumentSchema.parse(c.yaml.parse(yaml));
+    const profile = await c.profiles.create.execute(doc);
+    return reply.status(201).send(toProfileDto(profile));
+  });
+}

@@ -1,4 +1,4 @@
-import type { CompanyProfile, ExecutionLog, ExecutionStatus, ProfileSnapshot } from '../domain';
+import type { Asset, CompanyProfile, ExecutionLog, ExecutionStatus, ProfileSnapshot } from '../domain';
 
 /* Portas (interfaces) implementadas pela camada de infraestrutura. */
 
@@ -19,10 +19,24 @@ export interface ExecutionFilter {
   limit: number;
 }
 
+/** Modelo de leitura enxuto para listagens (evita carregar agregados inteiros). */
+export interface ExecutionSummary {
+  id: string;
+  profileId: string;
+  profileName: string;
+  profileVersion: number;
+  asset: Asset;
+  technician: string;
+  status: ExecutionStatus;
+  percent: number;
+  startedAt: Date;
+  finishedAt: Date | null;
+}
+
 export interface ExecutionRepository {
   findById(id: string): Promise<ExecutionLog | null>;
   save(execution: ExecutionLog): Promise<void>;
-  list(filter: ExecutionFilter): Promise<ExecutionLog[]>;
+  listSummaries(filter: ExecutionFilter): Promise<ExecutionSummary[]>;
   countByProfile(profileId: string): Promise<number>;
 }
 

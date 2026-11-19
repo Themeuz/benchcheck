@@ -1,0 +1,56 @@
+import * as Exec from './application/executions/ExecutionUseCases';
+import * as Prof from './application/profiles/ProfileUseCases';
+import type { AppSettings, Clock, IdGenerator } from './application/ports';
+import type { SecretCipher } from './infrastructure/crypto/AesGcmSecretCipher';
+import { YamlProfileSerializer } from './infrastructure/io/YamlProfileSerializer';
+import type { AppDatabase } from './infrastructure/persistence/database';
+import { DrizzleExecutionRepository } from './infrastructure/persistence/repositories/DrizzleExecutionRepository';
+import { DrizzleProfileRepository } from './infrastructure/persistence/repositories/DrizzleProfileRepository';
+import { SnapshotCodec } from './infrastructure/persistence/SnapshotCodec';
+import { MarkdownReportRenderer } from './infrastructure/reports/MarkdownReportRenderer';
+
+export interface ContainerDeps {
+  db: AppDatabase;
+  cipher: SecretCipher;
+  clock: Clock;
+  ids: IdGenerator;
+  settings: AppSettings;
+}
+
+/** Composition root: liga portas às implementações concretas (injeção manual de dependências). */
+export function createContainer({ db, cipher, clock, ids, settings }: ContainerDeps) {
+  const codec = new SnapshotCodec(cipher);
+  const profiles = new DrizzleProfileRepository(db, codec);
+  const executions = new DrizzleExecutionRepository(db, codec);
+  const reports = new MarkdownReportRenderer();
+  const deps = { profiles, executions, clock, ids, settings, reports };
+
+  return {
+    yaml: new YamlProfileSerializer(),
+    profiles: {
+      list: new Prof.ListProfiles(deps),
+      get: new Prof.GetProfile(deps),
+      create: new Prof.CreateProfile(deps),
+      update: new Prof.UpdateProfile(deps),
+      publish: new Prof.PublishProfile(deps),
+      duplicate: new Prof.DuplicateProfile(deps),
+      setArchived: new Prof.SetProfileArchived(deps),
+      delete: new Prof.DeleteProfile(deps),
+      revealSecret: new Prof.RevealProfileSecret(deps),
+      export: new Prof.ExportProfile(deps),
+    },
+    executions: {
+      start: new Exec.StartExecution(deps),
+      updateItem: new Exec.UpdateExecutionItem(deps),
+      addNote: new Exec.AddExecutionNote(deps),
+      complete: new Exec.CompleteExecution(deps),
+      abort: new Exec.AbortExecution(deps),
+      get: new Exec.GetExecution(deps),
+      list: new Exec.ListExecutions(deps),
+      revealSecret: new Exec.RevealExecutionSecret(deps),
+      report: new Exec.GetExecutionReport(deps),
+    },
+  };
+}
+
+export type Container = ReturnType<typeof createContainer>;

@@ -1,0 +1,39 @@
+import { existsSync } from 'node:fs';
+import { dirname, isAbsolute, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
+export const ENV_FILE = resolve(REPO_ROOT, '.env');
+
+export interface AppConfig {
+  port: number;
+  host: string;
+  databasePath: string;
+  masterKey: string;
+  technicianName: string;
+  webDistPath: string;
+  isProduction: boolean;
+}
+
+/** Carrega `.env` da raiz (se existir) e valida a configuração. */
+export function loadConfig(): AppConfig {
+  if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+
+  const masterKey = process.env.MASTER_KEY?.trim();
+  if (!masterKey) {
+    throw new Error('MASTER_KEY ausente. Rode `pnpm setup:key` na raiz do projeto para gerar o arquivo .env.');
+  }
+
+  const dbPath = process.env.DATABASE_PATH?.trim() || 'data/benchcheck.db';
+
+  return {
+    port: Number(process.env.PORT ?? 4317),
+    // Apenas localhost: o sistema não tem autenticação por design (uso individual na bancada).
+    host: process.env.HOST ?? '127.0.0.1',
+    databasePath: isAbsolute(dbPath) ? dbPath : resolve(REPO_ROOT, dbPath),
+    masterKey,
+    technicianName: process.env.TECHNICIAN_NAME?.trim() || 'Técnico',
+    webDistPath: resolve(REPO_ROOT, 'apps/web/dist'),
+    isProduction: process.env.NODE_ENV === 'production',
+  };
+}

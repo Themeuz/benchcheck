@@ -4,6 +4,7 @@ import type {
   Clock,
   ExecutionFilter,
   ExecutionRepository,
+  ExecutionSummary,
   IdGenerator,
   ProfileRepository,
   ReportRenderer,
@@ -125,8 +126,8 @@ export class GetExecution {
 
 export class ListExecutions {
   constructor(private readonly deps: Pick<Deps, 'executions'>) {}
-  execute(filter: ExecutionFilter): Promise<ExecutionLog[]> {
-    return this.deps.executions.list(filter);
+  execute(filter: ExecutionFilter): Promise<ExecutionSummary[]> {
+    return this.deps.executions.listSummaries(filter);
   }
 }
 
