@@ -1,0 +1,35 @@
+# Dependências
+node_modules/
+
+# Build
+dist/
+*.tsbuildinfo
+.vite/
+
+# Dados locais — NUNCA versionar (contém dados de clientes e segredos cifrados)
+data/
+backups/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+
+# Logs e ferramentas
+*.log
+npm-debug.log*
+pnpm-debug.log*
+coverage/
+playwright-report/
+test-results/
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

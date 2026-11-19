@@ -1,0 +1,17 @@
+{
+  "name": "@benchcheck/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Contratos (schemas Zod + tipos) compartilhados entre API e Web.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "echo \"contracts: sem testes próprios (cobertos pela API)\""
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

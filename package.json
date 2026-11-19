@@ -1,0 +1,40 @@
+{
+  "name": "benchcheck",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Double checking e padronização de formatação de máquinas para suporte de TI, por perfil de cliente.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "setup:key": "pnpm --filter @benchcheck/api setup:key",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"pnpm --filter @benchcheck/api dev\" \"pnpm --filter @benchcheck/web dev\"",
+    "build": "pnpm --filter @benchcheck/web build",
+    "start": "pnpm --filter @benchcheck/api start",
+    "db:generate": "pnpm --filter @benchcheck/api db:generate",
+    "db:seed": "pnpm --filter @benchcheck/api db:seed",
+    "db:backup": "pnpm --filter @benchcheck/api db:backup",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "concurrently": "9.2.5",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
+  }
+}

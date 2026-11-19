@@ -1,0 +1,145 @@
+import { z } from 'zod';
+import { idSchema } from './profile.schema';
+import type { ChecklistCategoryDto, VariableDto } from './profile.schema';
+
+/* ------------------------------------------------------------------ */
+/* Entrada                                                             */
+/* ------------------------------------------------------------------ */
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => (v ? v : null));
+
+export const assetSchema = z.object({
+  hostname: z.string().trim().min(1, 'Informe o hostname.').max(64),
+  assetTag: optionalText(64),
+  serialNumber: optionalText(64),
+  model: optionalText(120),
+});
+export type AssetInput = z.input<typeof assetSchema>;
+
+export const startExecutionSchema = z.object({
+  profileId: idSchema,
+  asset: assetSchema,
+});
+export type StartExecutionInput = z.input<typeof startExecutionSchema>;
+
+export const updateExecutionItemSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('check'), checked: z.boolean() }),
+  z.object({ action: z.literal('answer'), optionId: idSchema.nullable() }),
+  z.object({ action: z.literal('input'), value: z.string().max(2000).nullable() }),
+  z.object({ action: z.literal('notApplicable'), reason: z.string().trim().max(500).nullable() }),
+]);
+export type UpdateExecutionItemInput = z.infer<typeof updateExecutionItemSchema>;
+
+export const addNoteSchema = z.object({
+  text: z.string().trim().min(1).max(4000),
+  itemId: idSchema.nullable().default(null),
+});
+export type AddNoteInput = z.input<typeof addNoteSchema>;
+
+export const completeExecutionSchema = z.object({
+  /** Necessário quando há itens não críticos pendentes. */
+  acknowledgePending: z.boolean().default(false),
+  closingNote: z.string().trim().max(4000).default(''),
+});
+export type CompleteExecutionInput = z.input<typeof completeExecutionSchema>;
+
+export const abortExecutionSchema = z.object({
+  reason: z.string().trim().min(1).max(1000),
+});
+export type AbortExecutionInput = z.input<typeof abortExecutionSchema>;
+
+export const listExecutionsQuerySchema = z.object({
+  profileId: idSchema.optional(),
+  status: z.enum(['in_progress', 'completed', 'aborted']).optional(),
+  search: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+export type ListExecutionsQuery = z.input<typeof listExecutionsQuerySchema>;
+
+/* ------------------------------------------------------------------ */
+/* Saída                                                               */
+/* ------------------------------------------------------------------ */
+
+export type ExecutionStatus = 'in_progress' | 'completed' | 'aborted';
+
+export interface AssetDto {
+  hostname: string;
+  assetTag: string | null;
+  serialNumber: string | null;
+  model: string | null;
+}
+
+export interface ExecutionItemViewDto {
+  itemId: string;
+  visible: boolean;
+  /** Bloqueado por um "gate" anterior não resolvido na mesma categoria. */
+  locked: boolean;
+  /** Concluído ou marcado como N/A. */
+  resolved: boolean;
+  checked: boolean;
+  answerOptionId: string | null;
+  inputValue: string | null;
+  notApplicableReason: string | null;
+  updatedAt: string | null;
+}
+
+export interface ProgressDto {
+  total: number;
+  resolved: number;
+  percent: number;
+  pendingItemIds: string[];
+  pendingCriticalItemIds: string[];
+  openGateItemIds: string[];
+  canComplete: boolean;
+  requiresAcknowledgement: boolean;
+}
+
+export interface ExecutionNoteDto {
+  id: string;
+  text: string;
+  itemId: string | null;
+  createdAt: string;
+}
+
+export interface ExecutionEventDto {
+  id: string;
+  type: string;
+  itemId: string | null;
+  at: string;
+  detail: string | null;
+}
+
+export interface ExecutionSummaryDto {
+  id: string;
+  profileId: string;
+  profileName: string;
+  profileVersion: number;
+  asset: AssetDto;
+  technician: string;
+  status: ExecutionStatus;
+  percent: number;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface ExecutionDto extends ExecutionSummaryDto {
+  completedWithPending: boolean;
+  closingNote: string;
+  abortReason: string | null;
+  snapshot: {
+    name: string;
+    description: string;
+    variables: VariableDto[];
+    categories: ChecklistCategoryDto[];
+  };
+  items: Record<string, ExecutionItemViewDto>;
+  progress: ProgressDto;
+  notes: ExecutionNoteDto[];
+  events: ExecutionEventDto[];
+}
