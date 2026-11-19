@@ -21,7 +21,18 @@ Cada cliente tem regras próprias de sistema operacional, contas, rede, VPN, sof
 
 ## Início rápido
 
-Pré-requisitos: **Node.js 22.12+** e **pnpm 10** (`corepack enable`).
+Pré-requisitos: **Node.js 22 ou 24 (LTS)** e **pnpm 10**.
+
+Os comandos abaixo são digitados num terminal aberto **dentro da pasta `benchcheck`**. Funcionam igual no PowerShell (Windows), no Terminal (macOS) e no bash (Linux). Rode **um comando por vez**.
+
+> **Windows, passo a passo**
+>
+> 1. Instale o Node.js **LTS** em https://nodejs.org (instalador `.msi`, opções padrão). Feche e reabra o PowerShell.
+> 2. Instale o pnpm: `npm install -g pnpm@10.28.0`
+> 3. Abra a pasta `benchcheck` no Explorador de Arquivos, clique na barra de endereço, digite `powershell` e tecle Enter. O PowerShell abre já dentro da pasta.
+> 4. Rode os comandos abaixo, um de cada vez.
+>
+> No Windows PowerShell 5 (o padrão do Windows 10/11), `&&` não funciona. Por isso os comandos aparecem separados.
 
 ```bash
 pnpm install
@@ -46,7 +57,11 @@ pnpm dev
 ### Uso diário (processo único)
 
 ```bash
-pnpm build && pnpm start
+pnpm build
+```
+
+```bash
+pnpm start
 ```
 
 Abra http://localhost:4317. Em produção, a API serve o frontend compilado.

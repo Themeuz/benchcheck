@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/main.ts",
-    "start": "NODE_ENV=production tsx src/main.ts",
+    "start": "tsx src/main.ts --production",
     "setup:key": "tsx scripts/setup-key.ts",
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx scripts/seed.ts",

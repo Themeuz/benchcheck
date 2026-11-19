@@ -36,6 +36,7 @@ export function loadConfig(): AppConfig {
     masterKey,
     technicianName: process.env.TECHNICIAN_NAME?.trim() || 'Técnico',
     webDistPath: resolve(REPO_ROOT, 'apps/web/dist'),
-    isProduction: process.env.NODE_ENV === 'production',
+    // Flag de linha de comando (funciona igual no Windows, macOS e Linux).
+    isProduction: process.argv.includes('--production') || process.env.NODE_ENV === 'production',
   };
 }
