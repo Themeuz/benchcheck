@@ -25,7 +25,7 @@ export async function buildApp(container: Container, options: BuildAppOptions = 
   executionRoutes(app, container);
 
   if (options.webDistPath && existsSync(options.webDistPath)) {
-    await app.register(fastifyStatic, { root: options.webDistPath, wildcard: false });
+    await app.register(fastifyStatic, { root: options.webDistPath });
     // SPA fallback: rotas do React Router retornam index.html.
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith('/api/')) {

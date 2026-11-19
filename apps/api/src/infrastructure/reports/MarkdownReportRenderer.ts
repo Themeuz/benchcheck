@@ -14,10 +14,10 @@ export class MarkdownReportRenderer implements ReportRenderer {
     const vars = s.snapshot.variables;
     const t = (text: string) => renderTemplate(text, vars);
     const allItems = s.snapshot.categories.flatMap((c) => c.items);
-    const titleOf = (id: string) => allItems.find((i) => i.id === id)?.title ?? id;
+    const titleOf = (id: string) => t(allItems.find((i) => i.id === id)?.title ?? id);
     const optionLabel = (itemId: string, optionId: string) => {
       const item = allItems.find((i) => i.id === itemId);
-      return `${item?.title ?? itemId} = ${item?.options.find((o) => o.id === optionId)?.label ?? optionId}`;
+      return `${t(item?.title ?? itemId)} = ${item?.options.find((o) => o.id === optionId)?.label ?? optionId}`;
     };
 
     const lines: string[] = [];

@@ -1,4 +1,5 @@
 import { DomainError } from '../shared/DomainError';
+import { renderTemplate } from '../rules/Template';
 import type { ChecklistItem, ProfileSnapshot } from '../profile/types';
 import { evaluateChecklist, type Evaluation } from './ChecklistEvaluator';
 import type {
@@ -121,7 +122,7 @@ export class ExecutionLog {
     const normalized = value?.trim() ? value.trim() : null;
     if (normalized && item.input?.pattern && !new RegExp(item.input.pattern).test(normalized)) {
       throw DomainError.validation([
-        { path: 'value', message: `O valor não corresponde ao formato esperado para "${item.title}".` },
+        { path: 'value', message: `O valor não corresponde ao formato esperado para "${this.titleOf(item.id)}".` },
       ]);
     }
     this.putState({ ...this.stateOf(itemId), inputValue: normalized, notApplicableReason: null, updatedAt: now });
@@ -133,10 +134,10 @@ export class ExecutionLog {
     const item = this.editableItem(itemId, ['task', 'decision', 'input']);
     const normalized = reason?.trim() ? reason.trim() : null;
     if (normalized && item.severity === 'critical') {
-      throw DomainError.rule(`"${item.title}" é crítico e não pode ser marcado como "não se aplica".`);
+      throw DomainError.rule(`"${this.titleOf(item.id)}" é crítico e não pode ser marcado como "não se aplica".`);
     }
     if (normalized && item.isGate) {
-      throw DomainError.rule(`"${item.title}" é um ponto de bloqueio e precisa ser resolvido.`);
+      throw DomainError.rule(`"${this.titleOf(item.id)}" é um ponto de bloqueio e precisa ser resolvido.`);
     }
     const base = this.stateOf(itemId);
     this.putState(
@@ -163,7 +164,7 @@ export class ExecutionLog {
     const { progress } = this.evaluate();
     if (!progress.canComplete) {
       const blocking = [...new Set([...progress.pendingCriticalItemIds, ...progress.openGateItemIds])];
-      const titles = blocking.map((id) => this.itemIndex.get(id)?.title ?? id);
+      const titles = blocking.map((id) => this.titleOf(id));
       throw DomainError.rule(
         `Não é possível concluir: ${blocking.length} item(ns) crítico(s)/bloqueante(s) pendente(s): ${titles.join('; ')}.`,
         { itemIds: blocking },
@@ -203,11 +204,17 @@ export class ExecutionLog {
       throw DomainError.rule(`Ação não suportada para itens do tipo "${item.kind}".`);
     }
     const view = this.evaluate().views.get(itemId);
-    if (!view?.visible) throw DomainError.rule(`"${item.title}" não se aplica às respostas atuais.`);
+    if (!view?.visible) throw DomainError.rule(`"${this.titleOf(item.id)}" não se aplica às respostas atuais.`);
     if (view.locked) {
-      throw DomainError.rule(`"${item.title}" está bloqueado até que o ponto de bloqueio anterior seja resolvido.`);
+      throw DomainError.rule(`"${this.titleOf(item.id)}" está bloqueado até que o ponto de bloqueio anterior seja resolvido.`);
     }
     return item;
+  }
+
+  /** Título com variáveis aplicadas (segredos mascarados), para mensagens. */
+  private titleOf(itemId: string): string {
+    const title = this.itemIndex.get(itemId)?.title ?? itemId;
+    return renderTemplate(title, this.state.snapshot.variables);
   }
 
   private stateOf(itemId: string): ItemState {

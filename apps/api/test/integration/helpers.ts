@@ -1,3 +1,4 @@
+import { profileDocumentSchema, type ProfileDocument } from '@benchcheck/contracts';
 import type { FastifyInstance } from 'fastify';
 import { createContainer } from '../../src/container';
 import { AesGcmSecretCipher } from '../../src/infrastructure/crypto/AesGcmSecretCipher';
@@ -33,7 +34,8 @@ export async function createTestApp(): Promise<TestApp> {
 }
 
 /** Documento no formato da API (contracts), espelhando o cenário real do Windows. */
-export const sampleDocument = () => ({
+export const sampleDocument = (): ProfileDocument =>
+  profileDocumentSchema.parse({
   name: 'Empresa X',
   description: 'Perfil de integração',
   variables: [
