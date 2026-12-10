@@ -1,0 +1,77 @@
+# BenchCheck: contexto para o Claude Code
+
+Sistema web de **double checking e padronização de formatação de máquinas** para suporte de TI. Cada cliente (empresa) tem um **perfil** com um checklist próprio: sistema operacional, contas, rede/VPN, softwares e periféricos. Na bancada, o técnico escolhe o perfil, informa o hostname ou patrimônio e executa o checklist, com regras condicionais, progresso em tempo real e notas.
+
+Uso **local e individual** (localhost, sem login). UI em pt-BR, estilo Apple HIG (light mode).
+
+## Comandos
+
+```bash
+pnpm install          # dependências
+pnpm setup:key        # cria .env com MASTER_KEY (idempotente, nunca sobrescreve)
+pnpm db:seed          # perfis de exemplo (Empresa X / Empresa Y)
+pnpm dev              # API :4317 + Web :5173 (proxy /api)
+pnpm build; pnpm start  # produção: API serve o frontend em :4317
+pnpm test             # Vitest: domínio (unit) + API (integração com SQLite em memória) + web
+pnpm typecheck; pnpm lint; pnpm format:check
+pnpm db:generate      # gerar migration após alterar apps/api/src/infrastructure/persistence/schema.ts
+```
+
+Antes de dizer que algo está pronto, rode `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+
+## Stack
+
+Monorepo pnpm, TypeScript strict.
+
+- `packages/contracts`: schemas Zod e tipos compartilhados entre API e Web (fonte única de validação).
+- `apps/api`: Node 22+, Fastify 5, Drizzle ORM + better-sqlite3, YAML, Vitest.
+- `apps/web`: React 19, Vite 7, Tailwind 4, TanStack Query 5, React Router 7.
+
+## Arquitetura (obrigatória)
+
+`apps/api/src`:
+
+- `domain/`: regras puras. **Sem imports externos** (nem zod, drizzle, node:*). O ESLint bloqueia.
+- `application/`: casos de uso e `ports.ts` (interfaces). Não conhece frameworks nem infraestrutura.
+- `infrastructure/`: SQLite/Drizzle, AES-GCM, YAML, relatório Markdown, config.
+- `presentation/http/`: rotas Fastify. Valida com os schemas de `@benchcheck/contracts`, chama o caso de uso e mapeia domínio para DTO em `mappers.ts`.
+- `container.ts`: composition root (injeção de dependências manual).
+
+`apps/web/src`: organizado por feature (`features/profiles`, `features/executions`). O design system fica em `shared/ui` e os tokens em `shared/styles/index.css`.
+
+## Regras de domínio (não quebrar)
+
+- `CompanyProfile` é editado como documento (rascunho). `publish()` gera um snapshot imutável (v1, v2…).
+- Um atendimento (`ExecutionLog`) copia o snapshot da versão. Editar o perfil nunca altera o histórico.
+- Tipos de item: `task`, `decision`, `input` (com regex opcional) e `info` (não conta no progresso).
+- `visibleWhen` (`answerIs` / `and` / `or` / `not`) só pode referenciar decisões **anteriores**, o que impede ciclos. Uma decisão oculta não propaga a resposta.
+- Ponto de bloqueio (`isGate`) pendente trava os itens seguintes da mesma categoria.
+- Concluir: item `critical` ou ponto de bloqueio pendente **bloqueia**. Outras pendências exigem `acknowledgePending`.
+- "Não se aplica" exige justificativa e não vale para itens críticos nem para pontos de bloqueio.
+- Toda ação gera um `ExecutionEvent` (trilha de auditoria append-only).
+
+## Segurança
+
+- Variáveis `isSecret` são cifradas com AES-256-GCM pela `MASTER_KEY` do `.env`. Respostas comuns da API trazem `value: null`; a revelação é feita por endpoint explícito.
+- Segredos nunca entram em YAML exportado, relatórios ou logs.
+- Nunca commitar `.env`, `data/`, `backups/` nem `*.db`.
+- As instruções são renderizadas pelo parser próprio `shared/lib/richText.ts`, sem `dangerouslySetInnerHTML`.
+
+## Convenções
+
+- Textos de UI e mensagens de erro em pt-BR, frases curtas, sentence case.
+- Commits em português, com escopo (`feat(api):`, `fix(web):`, `docs:`).
+- Toda regra de negócio nova entra no domínio com teste unitário. Toda rota nova ganha teste de integração em `apps/api/test/integration`.
+
+## Status (dez/2026)
+
+v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. 42 testes passando. CI em `.github/workflows/ci.yml`.
+
+## Próximos passos sugeridos
+
+1. Validar no Windows (`pnpm install` / `pnpm dev`) e corrigir o que aparecer.
+2. Evidências por item (upload de fotos e prints) no atendimento e no relatório.
+3. Script de rotação da `MASTER_KEY` (recifrar segredos).
+4. Reabrir atendimento concluído (com evento de auditoria) e duplicar atendimento.
+5. Relatório PDF gerado no servidor e envio por e-mail.
+6. Modo multiusuário (login por técnico), se o uso sair do localhost.
