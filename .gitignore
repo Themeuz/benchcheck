@@ -33,3 +33,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Marcas de download do Windows (NTFS) copiadas para o WSL
+*:Zone.Identifier
