@@ -24,6 +24,15 @@ export interface ExecutionNote {
   readonly createdAt: Date;
 }
 
+export interface ExecutionEvidence {
+  readonly id: string;
+  readonly itemId: string;
+  readonly fileName: string;
+  readonly contentType: 'image/jpeg' | 'image/png' | 'image/webp';
+  readonly size: number;
+  readonly createdAt: Date;
+}
+
 export type ExecutionEventType =
   | 'started'
   | 'checked'
@@ -35,6 +44,8 @@ export type ExecutionEventType =
   | 'marked_not_applicable'
   | 'not_applicable_cleared'
   | 'note_added'
+  | 'evidence_added'
+  | 'evidence_removed'
   | 'completed'
   | 'aborted';
 

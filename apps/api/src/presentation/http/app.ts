@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { EVIDENCE_MIME_TYPES, MAX_EVIDENCE_FILE_SIZE } from '@benchcheck/contracts';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Container } from '../../container';
@@ -20,6 +21,12 @@ export async function buildApp(
     logger: options.logger ? { level: 'info', transport: undefined } : false,
     bodyLimit: 2 * 1024 * 1024,
   });
+
+  app.addContentTypeParser(
+    [...EVIDENCE_MIME_TYPES],
+    { parseAs: 'buffer', bodyLimit: MAX_EVIDENCE_FILE_SIZE },
+    (_request, body, done) => done(null, body),
+  );
 
   app.setErrorHandler(errorHandler);
 

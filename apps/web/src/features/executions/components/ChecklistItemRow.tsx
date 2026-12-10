@@ -1,10 +1,12 @@
 import type {
   ChecklistItemDto,
+  ExecutionEvidenceDto,
   ExecutionItemViewDto,
   UpdateExecutionItemInput,
 } from '@benchcheck/contracts';
 import { useRef, useState, type ReactNode } from 'react';
-import { cn } from '../../../shared/lib/format';
+import { EVIDENCE_MIME_TYPES, MAX_EVIDENCE_FILE_SIZE } from '@benchcheck/contracts';
+import { cn, formatDateTime } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
 import { CheckCircle } from '../../../shared/ui/CheckCircle';
 import { Badge } from '../../../shared/ui/Feedback';
@@ -17,9 +19,15 @@ interface Props {
   item: ChecklistItemDto;
   view: ExecutionItemViewDto;
   readOnly: boolean;
+  canEditEvidence: boolean;
   lockedBy: string | null;
   renderVariable: VariableRenderer;
+  executionId: string;
+  evidence: ExecutionEvidenceDto[];
+  evidencePending: boolean;
   onCommand: (command: UpdateExecutionItemInput) => void;
+  onAddEvidence: (file: File) => void;
+  onRemoveEvidence: (evidenceId: string) => void;
   onNote: () => void;
 }
 
@@ -40,14 +48,22 @@ export function ChecklistItemRow({
   item,
   view,
   readOnly,
+  canEditEvidence,
   lockedBy,
   renderVariable,
+  executionId,
+  evidence,
+  evidencePending,
   onCommand,
+  onAddEvidence,
+  onRemoveEvidence,
   onNote,
 }: Props) {
   const [showDetails, setShowDetails] = useState(!view.resolved);
   const [naOpen, setNaOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const disabled = readOnly || view.locked;
   const isNA = !!view.notApplicableReason;
 
@@ -82,7 +98,7 @@ export function ChecklistItemRow({
       id={`item-${item.id}`}
       className={cn(
         "relative flex animate-[fade-in_260ms_ease] gap-3.5 px-4 py-3.5 after:absolute after:right-0 after:bottom-0 after:left-[58px] after:h-px after:bg-hairline after:content-[''] last:after:hidden",
-        view.locked && 'opacity-45',
+        (view.locked || !view.visible) && 'opacity-45',
         item.kind === 'info' && 'bg-fill/50',
       )}
     >
@@ -113,6 +129,7 @@ export function ChecklistItemRow({
                 </Badge>
               )}
               {view.locked && lockedBy && <span className="footnote">Aguardando “{lockedBy}”</span>}
+              {!view.visible && <span className="footnote">Oculto pelas respostas atuais</span>}
               {isNA && <span className="footnote">Não se aplica: {view.notApplicableReason}</span>}
             </div>
           </div>
@@ -247,6 +264,79 @@ export function ChecklistItemRow({
             )}
           </>
         )}
+
+        <div className="mt-3">
+          <input
+            ref={fileInput}
+            type="file"
+            accept={EVIDENCE_MIME_TYPES.join(',')}
+            className="hidden"
+            aria-label={`Adicionar evidência para ${item.title}`}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              if (
+                !EVIDENCE_MIME_TYPES.includes(file.type as (typeof EVIDENCE_MIME_TYPES)[number])
+              ) {
+                setFileError('Selecione uma imagem JPEG, PNG ou WebP.');
+              } else if (file.size > MAX_EVIDENCE_FILE_SIZE) {
+                setFileError('A imagem deve ter no máximo 10 MB.');
+              } else {
+                setFileError(null);
+                onAddEvidence(file);
+              }
+              event.target.value = '';
+            }}
+          />
+          {evidence.length > 0 && (
+            <ul className="mb-2 flex flex-wrap gap-2">
+              {evidence.map((file) => (
+                <li key={file.id} className="group relative">
+                  <a
+                    href={`/api/executions/${executionId}/evidence/${file.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={`${file.fileName} · ${formatDateTime(file.createdAt)}`}
+                    className="block overflow-hidden rounded-control border border-hairline bg-fill"
+                  >
+                    <img
+                      src={`/api/executions/${executionId}/evidence/${file.id}`}
+                      alt={file.fileName}
+                      loading="lazy"
+                      className="size-20 object-cover"
+                    />
+                  </a>
+                  {canEditEvidence && view.visible && (
+                    <button
+                      type="button"
+                      disabled={evidencePending}
+                      aria-label={`Remover evidência ${file.fileName}`}
+                      title="Remover evidência"
+                      onClick={() => onRemoveEvidence(file.id)}
+                      className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-critical text-white shadow-float"
+                    >
+                      <Icon name="x" size={13} strokeWidth={2.5} />
+                    </button>
+                  )}
+                  <p className="mt-1 max-w-20 truncate text-[11px] text-ink-3">{file.fileName}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {canEditEvidence && (
+            <Button
+              variant="plain"
+              size="sm"
+              icon="upload"
+              loading={evidencePending}
+              disabled={readOnly || view.locked || evidencePending}
+              onClick={() => fileInput.current?.click()}
+            >
+              Adicionar evidência
+            </Button>
+          )}
+          {fileError && <p className="mt-1 text-[12px] text-critical">{fileError}</p>}
+        </div>
       </div>
 
       <NotApplicableDialog

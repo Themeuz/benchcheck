@@ -142,6 +142,44 @@ describe('ExecutionLog — progresso e conclusão', () => {
     expect(log.snapshotState.events.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5]);
   });
 
+  it('adiciona e remove evidências somente em itens visíveis e registra os eventos', () => {
+    const log = start();
+    const evidence = {
+      id: 'ev1',
+      itemId: 'updates',
+      fileName: 'windows-update.png',
+      contentType: 'image/png' as const,
+      size: 128,
+      createdAt: now,
+    };
+
+    expect(() => log.addEvidence({ ...evidence, itemId: 'install-pro' }, now)).toThrow(
+      /não se aplica/,
+    );
+    log.addEvidence(evidence, now);
+    expect(log.snapshotState.evidence).toEqual([evidence]);
+    log.answer('license', 'yes', now);
+    const conditionalEvidence = { ...evidence, id: 'ev2', itemId: 'install-pro' };
+    log.addEvidence(conditionalEvidence, now);
+    log.answer('license', 'no', now);
+    expect(view(log, 'install-pro').visible).toBe(false);
+    log.removeEvidence('ev2', now);
+    log.removeEvidence('ev1', now);
+    expect(log.snapshotState.evidence).toEqual([]);
+    expect(log.snapshotState.events.map((event) => event.type)).toEqual([
+      'started',
+      'evidence_added',
+      'answered',
+      'evidence_added',
+      'answered',
+      'evidence_removed',
+      'evidence_removed',
+    ]);
+
+    log.abort('Atendimento cancelado', now);
+    expect(() => log.addEvidence({ ...evidence, id: 'ev2' }, now)).toThrow(/finalizado/);
+  });
+
   it('não inicia atendimento com perfil nunca publicado', () => {
     expect(() =>
       ExecutionLog.start({

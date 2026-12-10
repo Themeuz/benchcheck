@@ -102,6 +102,15 @@ export function toExecutionDto(e: ExecutionLog): ExecutionDto {
       inputValue: state?.inputValue ?? null,
       notApplicableReason: state?.notApplicableReason ?? null,
       updatedAt: iso(state?.updatedAt ?? null),
+      evidence: s.evidence
+        .filter((file) => file.itemId === itemId)
+        .map((file) => ({
+          id: file.id,
+          fileName: file.fileName,
+          contentType: file.contentType,
+          size: file.size,
+          createdAt: file.createdAt.toISOString(),
+        })),
     };
   }
 

@@ -2,6 +2,7 @@ import type {
   Asset,
   CompanyProfile,
   ExecutionLog,
+  ExecutionEvidence,
   ExecutionStatus,
   ProfileSnapshot,
 } from '../domain';
@@ -41,10 +42,17 @@ export interface ExecutionSummary {
 
 export interface ExecutionRepository {
   findById(id: string): Promise<ExecutionLog | null>;
-  save(execution: ExecutionLog): Promise<void>;
+  save(execution: ExecutionLog, evidenceChange?: EvidenceChange): Promise<void>;
+  findEvidence(
+    executionId: string,
+    evidenceId: string,
+  ): Promise<{ evidence: ExecutionEvidence; data: Uint8Array } | null>;
   listSummaries(filter: ExecutionFilter): Promise<ExecutionSummary[]>;
   countByProfile(profileId: string): Promise<number>;
 }
+
+export type EvidenceChange =
+  { kind: 'add'; id: string; data: Uint8Array } | { kind: 'remove'; id: string };
 
 export interface Clock {
   now(): Date;

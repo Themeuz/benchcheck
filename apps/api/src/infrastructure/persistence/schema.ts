@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { blob, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /*
  * Modelo híbrido: tabelas relacionais para o que é consultado/filtrado e
@@ -153,6 +153,25 @@ export const executionNotes = sqliteTable(
     createdAt: timestamp('created_at').notNull(),
   },
   (t) => [index('notes_by_execution').on(t.executionId)],
+);
+
+export const executionEvidence = sqliteTable(
+  'execution_evidence',
+  {
+    id: text('id').primaryKey(),
+    executionId: text('execution_id')
+      .notNull()
+      .references(() => executions.id, { onDelete: 'cascade' }),
+    itemId: text('item_id').notNull(),
+    fileName: text('file_name').notNull(),
+    contentType: text('content_type', {
+      enum: ['image/jpeg', 'image/png', 'image/webp'],
+    }).notNull(),
+    size: integer('size').notNull(),
+    data: blob('data', { mode: 'buffer' }).notNull(),
+    createdAt: timestamp('created_at').notNull(),
+  },
+  (t) => [index('evidence_by_execution_item').on(t.executionId, t.itemId)],
 );
 
 export const executionEvents = sqliteTable(

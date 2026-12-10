@@ -1,6 +1,10 @@
 import type { ExecutionDto, ProfileDto, ProfileSummaryDto } from '@benchcheck/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { profileVariables, profileVersions } from '../../src/infrastructure/persistence/schema';
+import {
+  executionEvidence,
+  profileVariables,
+  profileVersions,
+} from '../../src/infrastructure/persistence/schema';
 import { createTestApp, sampleDocument, type TestApp } from './helpers';
 
 let t: TestApp;
@@ -250,6 +254,66 @@ describe('Atendimentos (double checking)', () => {
 
     const after = await patchItem(exec.id, 'local-admin', { action: 'check', checked: false });
     expect(after.statusCode).toBe(422);
+  });
+
+  it('anexa, entrega, inclui no relatório e remove evidências com trilha de auditoria', async () => {
+    const profile = await createPublishedProfile();
+    const execution = await startExecution(profile.id);
+    const png = Buffer.from(
+      '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c636000020000050001a5f645400000000049454e44ae426082',
+      'hex',
+    );
+    const hidden = await t.app.inject({
+      method: 'POST',
+      url: `/api/executions/${execution.id}/items/install-pro/evidence?fileName=hidden.png`,
+      headers: { 'content-type': 'image/png' },
+      payload: png,
+    });
+    expect(hidden.statusCode).toBe(422);
+
+    const uploaded = await t.app.inject({
+      method: 'POST',
+      url: `/api/executions/${execution.id}/items/license/evidence?fileName=${encodeURIComponent('C:\\temp\\bios.png')}`,
+      headers: { 'content-type': 'image/png' },
+      payload: png,
+    });
+    expect(uploaded.statusCode).toBe(201);
+    const updated = uploaded.json<ExecutionDto>();
+    const evidence = updated.items.license!.evidence[0]!;
+    expect(evidence.fileName).toBe('bios.png');
+    expect(evidence.size).toBe(png.length);
+    expect(t.db.select().from(executionEvidence).all()).toHaveLength(1);
+    expect(updated.events.map((event) => event.type)).toEqual(['started', 'evidence_added']);
+
+    const image = await t.app.inject({
+      method: 'GET',
+      url: `/api/executions/${execution.id}/evidence/${evidence.id}`,
+    });
+    expect(image.statusCode).toBe(200);
+    expect(image.headers['content-type']).toBe('image/png');
+    expect(image.headers['x-content-type-options']).toBe('nosniff');
+    expect(image.rawPayload).toEqual(png);
+
+    const report = await t.app.inject({
+      method: 'GET',
+      url: `/api/executions/${execution.id}/report.md`,
+    });
+    expect(report.body).toContain(
+      `[bios.png](/api/executions/${execution.id}/evidence/${evidence.id})`,
+    );
+
+    const removed = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/executions/${execution.id}/evidence/${evidence.id}`,
+    });
+    expect(removed.statusCode).toBe(200);
+    expect(removed.json<ExecutionDto>().items.license!.evidence).toEqual([]);
+    expect(removed.json<ExecutionDto>().events.map((event) => event.type)).toEqual([
+      'started',
+      'evidence_added',
+      'evidence_removed',
+    ]);
+    expect(t.db.select().from(executionEvidence).all()).toHaveLength(0);
   });
 
   it('mantém o snapshot do perfil mesmo após o perfil ser alterado', async () => {

@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { idSchema } from './profile.schema';
 import type { ChecklistCategoryDto, VariableDto } from './profile.schema';
 
+export const EVIDENCE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const MAX_EVIDENCE_FILE_SIZE = 10 * 1024 * 1024;
+
 /* ------------------------------------------------------------------ */
 /* Entrada                                                             */
 /* ------------------------------------------------------------------ */
@@ -87,6 +90,15 @@ export interface ExecutionItemViewDto {
   inputValue: string | null;
   notApplicableReason: string | null;
   updatedAt: string | null;
+  evidence: ExecutionEvidenceDto[];
+}
+
+export interface ExecutionEvidenceDto {
+  id: string;
+  fileName: string;
+  contentType: (typeof EVIDENCE_MIME_TYPES)[number];
+  size: number;
+  createdAt: string;
 }
 
 export interface ProgressDto {

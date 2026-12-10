@@ -92,6 +92,19 @@ export const useAddNote = (executionId: string) =>
     api.post<ExecutionDto>(`/api/executions/${executionId}/notes`, input),
   );
 
+export const useAddEvidence = (executionId: string) =>
+  useExecutionMutation(({ itemId, file }: { itemId: string; file: File }) =>
+    api.upload<ExecutionDto>(
+      `/api/executions/${executionId}/items/${itemId}/evidence?fileName=${encodeURIComponent(file.name)}`,
+      file,
+    ),
+  );
+
+export const useRemoveEvidence = (executionId: string) =>
+  useExecutionMutation(({ evidenceId }: { evidenceId: string }) =>
+    api.delete<ExecutionDto>(`/api/executions/${executionId}/evidence/${evidenceId}`),
+  );
+
 export const useCompleteExecution = (executionId: string) =>
   useExecutionMutation((input: { acknowledgePending: boolean; closingNote: string }) =>
     api.post<ExecutionDto>(`/api/executions/${executionId}/complete`, input),

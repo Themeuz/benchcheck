@@ -8,6 +8,7 @@ Cada cliente tem regras próprias de sistema operacional, contas, rede, VPN, sof
 - **Regras condicionais.** Itens de _decisão_ (por exemplo "Há licença Pro na BIOS?") mostram ou escondem os itens seguintes.
 - **Pontos de bloqueio e itens críticos.** Um ponto de bloqueio trava os próximos passos até ser resolvido. Itens críticos impedem concluir o atendimento.
 - **Execução auditável.** Você marca e desmarca itens, registra valores (serial, chave), anota observações e acompanha o progresso em tempo real. Toda ação entra numa trilha de eventos.
+- **Evidências por item.** Anexe até 10 imagens JPEG, PNG ou WebP (máximo 10 MB cada) a cada item. As imagens ficam no SQLite, aparecem no relatório e cada inclusão/remoção entra na trilha de auditoria.
 - **Segredos protegidos.** Senhas e chaves são cifradas no banco (AES-256-GCM), ficam mascaradas na tela e nunca entram em exportações nem relatórios.
 - **Relatório de entrega.** Página pronta para imprimir ou salvar em PDF, e download em Markdown.
 
@@ -138,19 +139,21 @@ Regras de conclusão:
 
 ### API
 
-| Método         | Rota                                                    | Descrição                                                           |
-| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------- |
-| GET/POST       | `/api/profiles`                                         | Listar / criar                                                      |
-| GET/PUT/DELETE | `/api/profiles/:id`                                     | Detalhe / salvar rascunho / excluir (bloqueado se houver histórico) |
-| POST           | `/api/profiles/:id/publish` · `/duplicate` · `/archive` | Publicar versão, duplicar, arquivar                                 |
-| GET            | `/api/profiles/:id/export`                              | YAML **sem segredos**                                               |
-| POST           | `/api/profiles/import`                                  | Importar YAML                                                       |
-| GET            | `/api/profiles/:id/secrets/:key`                        | Revelar segredo (sob demanda)                                       |
-| GET/POST       | `/api/executions`                                       | Listar (filtros: `status`, `profileId`, `search`) / iniciar         |
-| GET            | `/api/executions/:id`                                   | Atendimento com visibilidade, bloqueios e progresso calculados      |
-| PATCH          | `/api/executions/:id/items/:itemId`                     | `check` · `answer` · `input` · `notApplicable`                      |
-| POST           | `/api/executions/:id/notes` · `/complete` · `/abort`    | Notas e finalização                                                 |
-| GET            | `/api/executions/:id/report.md`                         | Relatório em Markdown                                               |
+| Método         | Rota                                                                                      | Descrição                                                           |
+| -------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| GET/POST       | `/api/profiles`                                                                           | Listar / criar                                                      |
+| GET/PUT/DELETE | `/api/profiles/:id`                                                                       | Detalhe / salvar rascunho / excluir (bloqueado se houver histórico) |
+| POST           | `/api/profiles/:id/publish` · `/duplicate` · `/archive`                                   | Publicar versão, duplicar, arquivar                                 |
+| GET            | `/api/profiles/:id/export`                                                                | YAML **sem segredos**                                               |
+| POST           | `/api/profiles/import`                                                                    | Importar YAML                                                       |
+| GET            | `/api/profiles/:id/secrets/:key`                                                          | Revelar segredo (sob demanda)                                       |
+| GET/POST       | `/api/executions`                                                                         | Listar (filtros: `status`, `profileId`, `search`) / iniciar         |
+| GET            | `/api/executions/:id`                                                                     | Atendimento com visibilidade, bloqueios e progresso calculados      |
+| PATCH          | `/api/executions/:id/items/:itemId`                                                       | `check` · `answer` · `input` · `notApplicable`                      |
+| POST/DELETE    | `/api/executions/:id/items/:itemId/evidence` · `/api/executions/:id/evidence/:evidenceId` | Anexar / remover imagem por item                                    |
+| GET            | `/api/executions/:id/evidence/:evidenceId`                                                | Abrir imagem de evidência                                           |
+| POST           | `/api/executions/:id/notes` · `/complete` · `/abort`                                      | Notas e finalização                                                 |
+| GET            | `/api/executions/:id/report.md`                                                           | Relatório em Markdown                                               |
 
 ---
 

@@ -6,6 +6,7 @@ import type {
   Asset,
   ExecutionEvent,
   ExecutionEventType,
+  ExecutionEvidence,
   ExecutionNote,
   ExecutionStatus,
   ItemState,
@@ -21,6 +22,7 @@ export interface ExecutionLogState {
   readonly status: ExecutionStatus;
   readonly itemStates: ReadonlyMap<string, ItemState>;
   readonly notes: readonly ExecutionNote[];
+  readonly evidence: readonly ExecutionEvidence[];
   readonly events: readonly ExecutionEvent[];
   readonly startedAt: Date;
   readonly finishedAt: Date | null;
@@ -68,6 +70,7 @@ export class ExecutionLog {
       status: 'in_progress',
       itemStates: new Map(),
       notes: [],
+      evidence: [],
       events: [],
       startedAt: params.now,
       finishedAt: null,
@@ -196,6 +199,39 @@ export class ExecutionLog {
     this.state = { ...this.state, notes: [...this.state.notes, note] };
     this.record('note_added', itemId, trimmed.slice(0, 140), now);
     return note;
+  }
+
+  addEvidence(evidence: ExecutionEvidence, now: Date): void {
+    this.assertInProgress();
+    const item = this.itemIndex.get(evidence.itemId);
+    if (!item) throw DomainError.notFound('Item', evidence.itemId);
+    const view = this.evaluate().views.get(evidence.itemId);
+    if (!view?.visible)
+      throw DomainError.rule(`"${this.titleOf(item.id)}" não se aplica às respostas atuais.`);
+    if (view.locked) {
+      throw DomainError.rule(
+        `"${this.titleOf(item.id)}" está bloqueado até que o ponto de bloqueio anterior seja resolvido.`,
+      );
+    }
+    if (this.state.evidence.some((file) => file.id === evidence.id)) {
+      throw DomainError.rule('Esta evidência já foi adicionada.');
+    }
+    if (this.state.evidence.filter((file) => file.itemId === evidence.itemId).length >= 10) {
+      throw DomainError.rule('Cada item pode ter no máximo 10 evidências.');
+    }
+    this.state = { ...this.state, evidence: [...this.state.evidence, evidence] };
+    this.record('evidence_added', evidence.itemId, evidence.fileName, now);
+  }
+
+  removeEvidence(evidenceId: string, now: Date): void {
+    this.assertInProgress();
+    const evidence = this.state.evidence.find((file) => file.id === evidenceId);
+    if (!evidence) throw DomainError.notFound('Evidência', evidenceId);
+    this.state = {
+      ...this.state,
+      evidence: this.state.evidence.filter((file) => file.id !== evidenceId),
+    };
+    this.record('evidence_removed', evidence.itemId, evidence.fileName, now);
   }
 
   complete(options: { acknowledgePending: boolean; closingNote: string }, now: Date): void {

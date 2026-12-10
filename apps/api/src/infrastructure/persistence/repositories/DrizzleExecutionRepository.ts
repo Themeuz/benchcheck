@@ -6,7 +6,13 @@ import type {
   ExecutionSummary,
 } from '../../../application/ports';
 import type { AppDatabase } from '../database';
-import { executionEvents, executionItemStates, executionNotes, executions } from '../schema';
+import {
+  executionEvents,
+  executionEvidence,
+  executionItemStates,
+  executionNotes,
+  executions,
+} from '../schema';
 import type { SnapshotCodec } from '../SnapshotCodec';
 
 type ExecutionRow = typeof executions.$inferSelect;
@@ -37,6 +43,19 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
       .from(executionEvents)
       .where(eq(executionEvents.executionId, id))
       .orderBy(asc(executionEvents.seq))
+      .all();
+    const evidence = this.db
+      .select({
+        id: executionEvidence.id,
+        itemId: executionEvidence.itemId,
+        fileName: executionEvidence.fileName,
+        contentType: executionEvidence.contentType,
+        size: executionEvidence.size,
+        createdAt: executionEvidence.createdAt,
+      })
+      .from(executionEvidence)
+      .where(eq(executionEvidence.executionId, id))
+      .orderBy(asc(executionEvidence.createdAt))
       .all();
 
     return ExecutionLog.restore({
@@ -70,6 +89,7 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
         itemId: n.itemId,
         createdAt: n.createdAt,
       })),
+      evidence,
       events: events.map((e) => ({
         seq: e.seq,
         type: e.type as ExecutionLog['snapshotState']['events'][number]['type'],
@@ -85,7 +105,10 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
     });
   }
 
-  async save(execution: ExecutionLog): Promise<void> {
+  async save(
+    execution: ExecutionLog,
+    evidenceChange?: { kind: 'add'; id: string; data: Uint8Array } | { kind: 'remove'; id: string },
+  ): Promise<void> {
     const s = execution.snapshotState;
     const percent = execution.evaluate().progress.percent;
 
@@ -176,7 +199,50 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
           .onConflictDoNothing()
           .run();
       }
+
+      if (evidenceChange?.kind === 'add') {
+        const evidence = s.evidence.find((file) => file.id === evidenceChange.id);
+        if (!evidence) throw new Error('A evidência adicionada não está no estado do atendimento.');
+        tx.insert(executionEvidence)
+          .values({
+            ...evidence,
+            executionId: s.id,
+            data: Buffer.from(evidenceChange.data),
+          })
+          .run();
+      } else if (evidenceChange?.kind === 'remove') {
+        tx.delete(executionEvidence)
+          .where(
+            and(
+              eq(executionEvidence.executionId, s.id),
+              eq(executionEvidence.id, evidenceChange.id),
+            ),
+          )
+          .run();
+      }
     });
+  }
+
+  async findEvidence(executionId: string, evidenceId: string) {
+    const row = this.db
+      .select()
+      .from(executionEvidence)
+      .where(
+        and(eq(executionEvidence.executionId, executionId), eq(executionEvidence.id, evidenceId)),
+      )
+      .get();
+    if (!row) return null;
+    return {
+      evidence: {
+        id: row.id,
+        itemId: row.itemId,
+        fileName: row.fileName,
+        contentType: row.contentType,
+        size: row.size,
+        createdAt: row.createdAt,
+      },
+      data: row.data,
+    };
   }
 
   async listSummaries(filter: ExecutionFilter): Promise<ExecutionSummary[]> {

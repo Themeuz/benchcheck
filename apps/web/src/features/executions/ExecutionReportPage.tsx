@@ -54,6 +54,12 @@ export function ExecutionReportPage() {
 }
 
 function mark(item: ChecklistItemDto, view: ExecutionItemViewDto) {
+  if (!view.visible)
+    return {
+      icon: 'info' as const,
+      className: 'text-ink-3',
+      label: 'Oculto pelas respostas atuais',
+    };
   if (item.kind === 'info')
     return { icon: 'info' as const, className: 'text-ink-3', label: 'Informação' };
   if (view.notApplicableReason)
@@ -119,7 +125,9 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
 
       <div className="space-y-7">
         {e.snapshot.categories.map((c) => {
-          const items = c.items.filter((i) => e.items[i.id]?.visible);
+          const items = c.items.filter(
+            (i) => e.items[i.id]?.visible || e.items[i.id]?.evidence.length,
+          );
           if (items.length === 0) return null;
           return (
             <section key={c.id} className="break-inside-avoid">
@@ -147,6 +155,11 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
                             crítico
                           </span>
                         )}
+                        {!view.visible && (
+                          <span className="ml-1.5 text-[12px] text-ink-3">
+                            oculto pelas respostas atuais
+                          </span>
+                        )}
                         {answer && <span className="ml-1.5 font-semibold">{answer}</span>}
                         {view.inputValue && (
                           <code className="ml-1.5 rounded bg-fill px-1.5 font-mono text-[13px]">
@@ -155,6 +168,27 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
                         )}
                         {view.notApplicableReason && (
                           <p className="footnote">Não se aplica: {view.notApplicableReason}</p>
+                        )}
+                        {view.evidence.length > 0 && (
+                          <ul className="mt-2 flex flex-wrap gap-2">
+                            {view.evidence.map((file) => (
+                              <li key={file.id}>
+                                <a
+                                  href={`/api/executions/${e.id}/evidence/${file.id}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-2 rounded-control bg-fill p-1.5 text-[12px] text-ink-2"
+                                >
+                                  <img
+                                    src={`/api/executions/${e.id}/evidence/${file.id}`}
+                                    alt={file.fileName}
+                                    className="size-16 rounded object-cover print:size-24"
+                                  />
+                                  <span className="max-w-40 truncate">{file.fileName}</span>
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
                         )}
                       </div>
                     </li>

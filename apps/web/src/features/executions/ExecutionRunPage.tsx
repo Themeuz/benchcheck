@@ -18,9 +18,11 @@ import { VariableChip } from '../../shared/ui/VariableChip';
 import {
   revealExecutionSecret,
   useAbortExecution,
+  useAddEvidence,
   useAddNote,
   useCompleteExecution,
   useExecution,
+  useRemoveEvidence,
   useUpdateItem,
 } from './api';
 import { ChecklistItemRow } from './components/ChecklistItemRow';
@@ -41,6 +43,8 @@ function Run({ execution }: { execution: ExecutionDto }) {
   const toast = useToast();
   const updateItem = useUpdateItem(execution.id);
   const addNote = useAddNote(execution.id);
+  const addEvidence = useAddEvidence(execution.id);
+  const removeEvidence = useRemoveEvidence(execution.id);
   const complete = useCompleteExecution(execution.id);
   const abort = useAbortExecution(execution.id);
 
@@ -139,7 +143,10 @@ function Run({ execution }: { execution: ExecutionDto }) {
 
         {snapshot.categories.map((category) => {
           const visible = category.items.filter((i) => execution.items[i.id]?.visible);
-          if (visible.length === 0) return null;
+          const rendered = category.items.filter(
+            (i) => execution.items[i.id]?.visible || !!execution.items[i.id]?.evidence.length,
+          );
+          if (rendered.length === 0) return null;
           const actionable = visible.filter((i) => i.kind !== 'info');
           const done = actionable.filter((i) => execution.items[i.id]?.resolved).length;
           const complete = actionable.length > 0 && done === actionable.length;
@@ -159,17 +166,39 @@ function Run({ execution }: { execution: ExecutionDto }) {
                 )
               }
             >
-              {visible.map((item) => {
+              {rendered.map((item) => {
                 const view = execution.items[item.id]!;
                 const row = (
                   <ChecklistItemRow
                     key={item.id}
                     item={item}
                     view={view}
-                    readOnly={readOnly}
+                    readOnly={readOnly || !view.visible}
+                    canEditEvidence={!readOnly}
                     lockedBy={view.locked ? lockedBy : null}
                     renderVariable={renderVariable}
+                    executionId={execution.id}
+                    evidence={view.evidence}
+                    evidencePending={addEvidence.isPending || removeEvidence.isPending}
                     onCommand={(command) => send(item.id, command)}
+                    onAddEvidence={(file) =>
+                      addEvidence.mutate(
+                        { itemId: item.id, file },
+                        {
+                          onSuccess: () => toast.show('Evidência adicionada'),
+                          onError: (e) => toast.show(errorMessage(e), 'error'),
+                        },
+                      )
+                    }
+                    onRemoveEvidence={(evidenceId) =>
+                      removeEvidence.mutate(
+                        { evidenceId },
+                        {
+                          onSuccess: () => toast.show('Evidência removida'),
+                          onError: (e) => toast.show(errorMessage(e), 'error'),
+                        },
+                      )
+                    }
                     onNote={() => {
                       setNoteItem(item.id);
                       notesRef.current?.focus();
@@ -177,7 +206,8 @@ function Run({ execution }: { execution: ExecutionDto }) {
                     }}
                   />
                 );
-                if (item.isGate && !view.resolved && !lockedBy) lockedBy = item.title;
+                if (view.visible && item.isGate && !view.resolved && !lockedBy)
+                  lockedBy = item.title;
                 return row;
               })}
             </Group>

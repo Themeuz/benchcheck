@@ -2,7 +2,9 @@ import {
   abortExecutionSchema,
   addNoteSchema,
   completeExecutionSchema,
+  EVIDENCE_MIME_TYPES,
   listExecutionsQuerySchema,
+  MAX_EVIDENCE_FILE_SIZE,
   startExecutionSchema,
   updateExecutionItemSchema,
   type SecretValueDto,
@@ -15,6 +17,39 @@ import { toExecutionDto, toExecutionSummaryDto } from '../mappers';
 const idParams = z.object({ id: z.string().min(1) });
 const itemParams = idParams.extend({ itemId: z.string().min(1) });
 const secretParams = idParams.extend({ key: z.string().min(1) });
+const evidenceParams = idParams.extend({ evidenceId: z.string().min(1) });
+const evidenceUploadParams = itemParams.extend({
+  fileName: z.string().trim().min(1).max(255),
+});
+
+function isSupportedImage(data: Buffer, contentType: string): boolean {
+  if (contentType === 'image/png')
+    return data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  if (contentType === 'image/jpeg')
+    return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  return (
+    contentType === 'image/webp' &&
+    data.length >= 12 &&
+    data.toString('ascii', 0, 4) === 'RIFF' &&
+    data.toString('ascii', 8, 12) === 'WEBP'
+  );
+}
+
+function isEvidenceMimeType(
+  contentType: string,
+): contentType is (typeof EVIDENCE_MIME_TYPES)[number] {
+  return EVIDENCE_MIME_TYPES.some((type) => type === contentType);
+}
+
+function safeFileName(fileName: string): string {
+  const leaf = fileName.replace(/\\/g, '/').split('/').pop() ?? '';
+  return (
+    leaf
+      .replace(/\p{Cc}/gu, '')
+      .trim()
+      .slice(0, 255) || 'evidencia'
+  );
+}
 
 export function executionRoutes(app: FastifyInstance, c: Container) {
   app.get('/api/executions', async (req) => {
@@ -46,6 +81,60 @@ export function executionRoutes(app: FastifyInstance, c: Container) {
     return reply
       .status(201)
       .send(toExecutionDto(await c.executions.addNote.execute(id, text, itemId)));
+  });
+
+  app.post('/api/executions/:id/items/:itemId/evidence', async (req, reply) => {
+    const { id, itemId, fileName } = evidenceUploadParams.parse({
+      ...(req.params as Record<string, unknown>),
+      ...(req.query as Record<string, unknown>),
+    });
+    const contentType = req.headers['content-type']?.split(';', 1)[0]?.toLowerCase();
+    if (!contentType || !isEvidenceMimeType(contentType)) {
+      return reply.status(400).send({
+        error: { code: 'VALIDATION', message: 'Envie uma imagem JPEG, PNG ou WebP.' },
+      });
+    }
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      return reply.status(400).send({
+        error: { code: 'VALIDATION', message: 'O arquivo de evidência está vazio ou inválido.' },
+      });
+    }
+    if (req.body.length > MAX_EVIDENCE_FILE_SIZE) {
+      return reply.status(413).send({
+        error: { code: 'VALIDATION', message: 'A imagem deve ter no máximo 10 MB.' },
+      });
+    }
+    if (!isSupportedImage(req.body, contentType)) {
+      return reply.status(400).send({
+        error: {
+          code: 'VALIDATION',
+          message: 'O conteúdo do arquivo não corresponde ao formato informado.',
+        },
+      });
+    }
+    const execution = await c.executions.addEvidence.execute(id, itemId, {
+      fileName: safeFileName(fileName),
+      contentType,
+      data: req.body,
+    });
+    return reply.status(201).send(toExecutionDto(execution));
+  });
+
+  app.delete('/api/executions/:id/evidence/:evidenceId', async (req) => {
+    const { id, evidenceId } = evidenceParams.parse(req.params);
+    return toExecutionDto(await c.executions.removeEvidence.execute(id, evidenceId));
+  });
+
+  app.get('/api/executions/:id/evidence/:evidenceId', async (req, reply) => {
+    const { id, evidenceId } = evidenceParams.parse(req.params);
+    const file = await c.executions.getEvidence.execute(id, evidenceId);
+    return reply
+      .header('Content-Type', file.evidence.contentType)
+      .header('Content-Length', file.evidence.size)
+      .header('Content-Disposition', 'inline')
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Cache-Control', 'private, no-store')
+      .send(file.data);
   });
 
   app.post('/api/executions/:id/complete', async (req) => {

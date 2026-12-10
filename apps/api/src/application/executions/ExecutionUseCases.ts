@@ -1,7 +1,8 @@
-import { DomainError, ExecutionLog, type Asset } from '../../domain';
+import { DomainError, ExecutionLog, type Asset, type ExecutionEvidence } from '../../domain';
 import type {
   AppSettings,
   Clock,
+  EvidenceChange,
   ExecutionFilter,
   ExecutionRepository,
   ExecutionSummary,
@@ -92,6 +93,59 @@ export class AddExecutionNote {
     execution.addNote(this.deps.ids.next(), text, itemId, this.deps.clock.now());
     await this.deps.executions.save(execution);
     return execution;
+  }
+}
+
+export class AddExecutionEvidence {
+  constructor(private readonly deps: Pick<Deps, 'executions' | 'clock' | 'ids'>) {}
+
+  async execute(
+    executionId: string,
+    itemId: string,
+    file: {
+      fileName: string;
+      contentType: ExecutionEvidence['contentType'];
+      data: Uint8Array;
+    },
+  ): Promise<ExecutionLog> {
+    const execution = await loadExecution(this.deps.executions, executionId);
+    const id = this.deps.ids.next();
+    const now = this.deps.clock.now();
+    const evidenceChange: EvidenceChange = { kind: 'add', id, data: file.data };
+    execution.addEvidence(
+      {
+        id,
+        itemId,
+        fileName: file.fileName,
+        contentType: file.contentType,
+        size: file.data.byteLength,
+        createdAt: now,
+      },
+      now,
+    );
+    await this.deps.executions.save(execution, evidenceChange);
+    return execution;
+  }
+}
+
+export class RemoveExecutionEvidence {
+  constructor(private readonly deps: Pick<Deps, 'executions' | 'clock'>) {}
+
+  async execute(executionId: string, evidenceId: string): Promise<ExecutionLog> {
+    const execution = await loadExecution(this.deps.executions, executionId);
+    execution.removeEvidence(evidenceId, this.deps.clock.now());
+    await this.deps.executions.save(execution, { kind: 'remove', id: evidenceId });
+    return execution;
+  }
+}
+
+export class GetExecutionEvidence {
+  constructor(private readonly deps: Pick<Deps, 'executions'>) {}
+
+  async execute(executionId: string, evidenceId: string) {
+    const file = await this.deps.executions.findEvidence(executionId, evidenceId);
+    if (!file) throw DomainError.notFound('Evidência', evidenceId);
+    return file;
   }
 }
 
