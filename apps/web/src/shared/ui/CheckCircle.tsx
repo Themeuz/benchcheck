@@ -26,7 +26,7 @@ export function CheckCircle({
       className={cn(
         'relative flex size-[26px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-200',
         checked
-          ? 'border-done-bright bg-done-bright text-white'
+          ? 'border-done-bright bg-done-bright text-on-done'
           : tone === 'critical'
             ? 'border-critical/60 hover:border-critical'
             : 'border-ink-3/60 hover:border-action',

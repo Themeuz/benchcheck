@@ -9,7 +9,7 @@ import { cn } from '../lib/format';
 const control =
   'w-full rounded-control bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 outline-none ' +
   'border border-transparent transition-[border-color,background-color,box-shadow] duration-150 ' +
-  'focus:bg-surface focus:border-action focus:shadow-[0_0_0_4px_rgb(0_113_227/0.14)]';
+  'focus:bg-surface focus:border-action focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-action)_18%,transparent)]';
 
 interface FieldShellProps {
   label?: ReactNode;
@@ -130,7 +130,7 @@ export function Toggle({
       >
         <span
           className={cn(
-            'absolute top-[2px] left-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.15),0_1px_1px_rgb(0_0_0/0.16)]',
+            'absolute top-[2px] left-[2px] size-[27px] rounded-full bg-white shadow-control',
             'transition-transform duration-300 ease-[var(--ease-spring)]',
             checked && 'translate-x-5',
           )}
@@ -178,9 +178,7 @@ export function Segmented<T extends string>({
             className={cn(
               'rounded-[7px] font-medium transition-[background-color,box-shadow,color] duration-200',
               size === 'sm' ? 'h-7 px-3 text-[13px]' : 'h-8 px-4 text-[14px]',
-              active
-                ? 'bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.1),0_1px_1px_rgb(0_0_0/0.04)]'
-                : 'text-ink-2 hover:text-ink',
+              active ? 'bg-raised text-ink shadow-control' : 'text-ink-2 hover:text-ink',
             )}
           >
             {o.label}

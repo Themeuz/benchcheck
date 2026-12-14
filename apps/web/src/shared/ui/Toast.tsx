@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             className={cn(
               'pointer-events-auto flex max-w-md animate-[toast-in_300ms_var(--ease-spring)] items-center gap-2.5 rounded-full px-5 py-2.5 text-[14px] font-medium shadow-sheet backdrop-blur-xl',
-              t.tone === 'error' ? 'bg-critical text-white' : 'bg-ink/90 text-white',
+              t.tone === 'error' ? 'bg-critical text-on-critical' : 'bg-ink/90 text-canvas',
             )}
           >
             <Icon name={t.tone === 'error' ? 'alert' : 'check'} size={16} strokeWidth={2.4} />

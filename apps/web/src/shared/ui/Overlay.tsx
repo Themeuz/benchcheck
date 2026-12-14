@@ -50,7 +50,7 @@ export function Sheet({
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end">
       <div
-        className="absolute inset-0 animate-[fade-in_200ms_ease] bg-black/20"
+        className="absolute inset-0 animate-[fade-in_200ms_ease] bg-scrim"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -105,7 +105,7 @@ export function Dialog({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 animate-[fade-in_200ms_ease] bg-black/25 backdrop-blur-[2px]"
+        className="absolute inset-0 animate-[fade-in_200ms_ease] bg-scrim backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />

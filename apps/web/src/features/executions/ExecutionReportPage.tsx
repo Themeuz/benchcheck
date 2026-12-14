@@ -19,8 +19,8 @@ export function ExecutionReportPage() {
   const { data, isPending, error } = useExecution(id);
 
   return (
-    <div className="min-h-dvh bg-canvas print:bg-white">
-      <div className="no-print sticky top-0 z-10 border-b border-black/[0.06] bg-canvas/80 backdrop-blur-xl">
+    <div data-force-light className="min-h-dvh bg-canvas print:bg-white">
+      <div className="no-print sticky top-0 z-10 border-b border-hairline bg-canvas/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[820px] items-center gap-2 px-4">
           <LinkButton to={`/executions/${id}`} variant="plain" size="sm" icon="chevronLeft">
             Atendimento

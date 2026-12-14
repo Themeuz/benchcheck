@@ -36,7 +36,7 @@ function StatusGlyph({ icon, done }: { icon: IconName; done: boolean }) {
     <span
       className={cn(
         'flex size-[26px] shrink-0 items-center justify-center rounded-full transition-colors duration-200',
-        done ? 'bg-done-bright text-white' : 'bg-fill text-ink-2',
+        done ? 'bg-done-bright text-on-done' : 'bg-fill text-ink-2',
       )}
     >
       <Icon name={done ? 'check' : icon} size={done ? 16 : 15} strokeWidth={done ? 2.6 : 1.9} />
@@ -313,7 +313,7 @@ export function ChecklistItemRow({
                       aria-label={`Remover evidência ${file.fileName}`}
                       title="Remover evidência"
                       onClick={() => onRemoveEvidence(file.id)}
-                      className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-critical text-white shadow-float"
+                      className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-critical text-on-critical shadow-float"
                     >
                       <Icon name="x" size={13} strokeWidth={2.5} />
                     </button>
