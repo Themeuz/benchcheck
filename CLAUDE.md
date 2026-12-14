@@ -65,7 +65,7 @@ Monorepo pnpm, TypeScript strict.
 
 ## Status (dez/2026)
 
-v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. 42 testes passando. CI em `.github/workflows/ci.yml`.
+v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). 58 testes passando. CI em `.github/workflows/ci.yml`.
 
 ## Próximos passos sugeridos
 

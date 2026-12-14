@@ -15,6 +15,21 @@ export function formatRelative(iso: string): string {
   return dateTime.format(new Date(iso));
 }
 
+/** Duração legível a partir de minutos: "< 1 min", "45 min", "1 h 05 min", "2 h". */
+export function formatDuration(minutes: number): string {
+  if (minutes < 1) return '< 1 min';
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')} min`;
+}
+
+/** Dia local AAAA-MM-DD para Date (meia-noite local, sem conversão de fuso). */
+export const parseDay = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y!, m! - 1, d!);
+};
+
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const cn = (...classes: Array<string | false | null | undefined>) =>

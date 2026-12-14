@@ -31,6 +31,20 @@ const paths = {
   play: 'M8 5.5v13l10.5-6.5z',
   stop: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 8.5l7 7',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  grid: 'M4.5 4.5h6v6h-6zM13.5 4.5h6v4h-6zM13.5 11.5h6v8h-6zM4.5 13.5h6v6h-6z',
+  clipboard:
+    'M9 3.5h6V6H9zM9 4.8H6.5a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V5.8a1 1 0 0 0-1-1H15M8.8 13.2l2.2 2.2 4.2-4.4',
+  building:
+    'M4.5 20.5V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15.5M14.5 9.5h4a1 1 0 0 1 1 1v10M3 20.5h18M8 8h3M8 11.5h3M8 15h3',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4',
+  moon: 'M19.5 14.6A7.5 7.5 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z',
+  monitor: 'M3.5 5h17v11h-17zM9 20h6M12 16v4',
+  sidebar: 'M4 5h16v14H4zM9.5 5v14',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
+  arrowUp: 'M12 19V5M6.5 10.5 12 5l5.5 5.5',
+  arrowDown: 'M12 5v14M6.5 13.5 12 19l5.5-5.5',
 } as const;
 
 export type IconName = keyof typeof paths;

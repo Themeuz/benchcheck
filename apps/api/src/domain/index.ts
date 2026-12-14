@@ -7,3 +7,5 @@ export * from './profile/CompanyProfile';
 export * from './execution/types';
 export * from './execution/ChecklistEvaluator';
 export * from './execution/ExecutionLog';
+export * from './dashboard/DashboardStats';
+export * from './access/Access';

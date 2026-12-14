@@ -216,7 +216,7 @@ function Run({ execution }: { execution: ExecutionDto }) {
       </div>
 
       {/* --------------------------- painel lateral --------------------------- */}
-      <aside className="space-y-4 lg:sticky lg:top-20 lg:order-2 lg:self-start">
+      <aside className="space-y-4 lg:sticky lg:top-8 lg:order-2 lg:self-start">
         <section className="flex items-center gap-5 rounded-group bg-surface p-5 shadow-float lg:flex-col lg:gap-4 lg:py-7">
           <ProgressRing percent={progress.percent} size={168} className="hidden lg:inline-flex" />
           <ProgressRing percent={progress.percent} size={88} stroke={9} className="lg:hidden" />
@@ -293,7 +293,7 @@ function Run({ execution }: { execution: ExecutionDto }) {
 
       {/* Barra fixa no celular/tablet: progresso sempre à vista. */}
       {!readOnly && (
-        <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-surface/85 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
+        <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-surface/85 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
           <div className="mx-auto flex max-w-[1120px] items-center gap-3">
             <ProgressRing percent={progress.percent} size={36} stroke={4} />
             <div className="min-w-0 flex-1">

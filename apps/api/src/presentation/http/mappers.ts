@@ -1,5 +1,7 @@
 import type {
   ChecklistCategoryDto,
+  CurrentUserDto,
+  DashboardDto,
   ExecutionDto,
   ExecutionSummaryDto,
   ProfileDto,
@@ -7,9 +9,11 @@ import type {
   VariableDto,
 } from '@benchcheck/contracts';
 import type { ExecutionSummary } from '../../application/ports';
+import type { CurrentUser } from '../../application/session/SessionUseCases';
 import type {
   ChecklistCategory,
   CompanyProfile,
+  DashboardStats,
   ExecutionLog,
   ProfileVariable,
 } from '../../domain';
@@ -156,3 +160,24 @@ export function toExecutionDto(e: ExecutionLog): ExecutionDto {
     })),
   };
 }
+
+export function toDashboardDto({
+  generatedAt,
+  stats,
+}: {
+  generatedAt: Date;
+  stats: DashboardStats;
+}): DashboardDto {
+  return {
+    generatedAt: generatedAt.toISOString(),
+    ...stats,
+    daily: stats.daily.map((d) => ({ ...d })),
+    byProfile: stats.byProfile.map((p) => ({ ...p })),
+  };
+}
+
+export const toCurrentUserDto = (u: CurrentUser): CurrentUserDto => ({
+  name: u.name,
+  role: u.role,
+  permissions: [...u.permissions],
+});

@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { ExecutionReportPage } from '../features/executions/ExecutionReportPage';
 import { ExecutionRunPage } from '../features/executions/ExecutionRunPage';
 import { ExecutionsPage } from '../features/executions/ExecutionsPage';
@@ -12,7 +13,8 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <ExecutionsPage /> },
+      { path: '/', element: <DashboardPage /> },
+      { path: '/executions', element: <ExecutionsPage /> },
       { path: '/executions/new', element: <NewExecutionPage /> },
       { path: '/executions/:id', element: <ExecutionRunPage /> },
       { path: '/profiles', element: <ProfilesPage /> },
@@ -24,7 +26,7 @@ export const router = createBrowserRouter([
           <EmptyState
             icon="search"
             title="Página não encontrada"
-            description="Volte para Atendimentos pelo menu acima."
+            description="Use o menu para voltar ao Painel."
           />
         ),
       },

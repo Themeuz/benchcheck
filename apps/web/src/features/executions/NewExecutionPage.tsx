@@ -100,7 +100,7 @@ export function NewExecutionPage() {
                 <span
                   className={cn(
                     'flex size-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors',
-                    selected ? 'border-action bg-action text-white' : 'border-ink-3/50',
+                    selected ? 'border-action bg-action text-on-action' : 'border-ink-3/50',
                   )}
                 >
                   {selected && <Icon name="check" size={14} strokeWidth={2.6} />}
@@ -158,7 +158,7 @@ export function NewExecutionPage() {
       )}
 
       <div className="flex justify-end gap-2">
-        <LinkButton to="/" variant="ghost" size="lg">
+        <LinkButton to="/executions" variant="ghost" size="lg">
           Cancelar
         </LinkButton>
         <Button

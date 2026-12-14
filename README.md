@@ -154,6 +154,8 @@ Regras de conclusão:
 | GET            | `/api/executions/:id/evidence/:evidenceId`                                                | Abrir imagem de evidência                                           |
 | POST           | `/api/executions/:id/notes` · `/complete` · `/abort`                                      | Notas e finalização                                                 |
 | GET            | `/api/executions/:id/report.md`                                                           | Relatório em Markdown                                               |
+| GET            | `/api/dashboard`                                                                          | Indicadores do painel (últimos 30 dias), calculados dos dados reais |
+| GET            | `/api/me`                                                                                 | Usuário da sessão, nível de acesso e permissões                     |
 
 ---
 

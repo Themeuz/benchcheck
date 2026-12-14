@@ -1,5 +1,5 @@
-import { and, asc, count, desc, eq, like, or, type SQL } from 'drizzle-orm';
-import { ExecutionLog, type ItemState } from '../../../domain';
+import { and, asc, count, desc, eq, gte, like, or, type SQL } from 'drizzle-orm';
+import { ExecutionLog, type ExecutionFact, type ItemState } from '../../../domain';
 import type {
   ExecutionFilter,
   ExecutionRepository,
@@ -245,6 +245,22 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
     };
   }
 
+  async listDashboardFacts(finishedSince: Date): Promise<ExecutionFact[]> {
+    return this.db
+      .select({
+        profileId: executions.profileId,
+        profileName: executions.profileName,
+        status: executions.status,
+        startedAt: executions.startedAt,
+        finishedAt: executions.finishedAt,
+        completedWithPending: executions.completedWithPending,
+      })
+      .from(executions)
+      .where(or(eq(executions.status, 'in_progress'), gte(executions.finishedAt, finishedSince)))
+      .all()
+      .map(toFact);
+  }
+
   async listSummaries(filter: ExecutionFilter): Promise<ExecutionSummary[]> {
     const conditions: SQL[] = [];
     if (filter.profileId) conditions.push(eq(executions.profileId, filter.profileId));
@@ -279,6 +295,10 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
       .get();
     return row?.value ?? 0;
   }
+}
+
+function toFact(row: Pick<ExecutionRow, keyof ExecutionFact>): ExecutionFact {
+  return { ...row };
 }
 
 function toSummary(row: ExecutionRow): ExecutionSummary {

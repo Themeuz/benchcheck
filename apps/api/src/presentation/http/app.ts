@@ -4,6 +4,7 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Container } from '../../container';
 import { errorHandler } from './errorHandler';
+import { dashboardRoutes } from './routes/dashboard.routes';
 import { executionRoutes } from './routes/executions.routes';
 import { profileRoutes } from './routes/profiles.routes';
 
@@ -33,6 +34,7 @@ export async function buildApp(
   app.get('/api/health', async () => ({ status: 'ok' }));
   profileRoutes(app, container);
   executionRoutes(app, container);
+  dashboardRoutes(app, container);
 
   if (options.webDistPath && existsSync(options.webDistPath)) {
     await app.register(fastifyStatic, { root: options.webDistPath });

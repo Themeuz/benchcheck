@@ -3,6 +3,7 @@ import type {
   CompanyProfile,
   ExecutionLog,
   ExecutionEvidence,
+  ExecutionFact,
   ExecutionStatus,
   ProfileSnapshot,
 } from '../domain';
@@ -49,6 +50,8 @@ export interface ExecutionRepository {
   ): Promise<{ evidence: ExecutionEvidence; data: Uint8Array } | null>;
   listSummaries(filter: ExecutionFilter): Promise<ExecutionSummary[]>;
   countByProfile(profileId: string): Promise<number>;
+  /** Atendimentos em andamento e os finalizados a partir de `finishedSince` (painel). */
+  listDashboardFacts(finishedSince: Date): Promise<ExecutionFact[]>;
 }
 
 export type EvidenceChange =

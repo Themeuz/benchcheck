@@ -1,6 +1,8 @@
+import { GetDashboard } from './application/dashboard/DashboardUseCases';
 import * as Exec from './application/executions/ExecutionUseCases';
 import * as Prof from './application/profiles/ProfileUseCases';
 import type { AppSettings, Clock, IdGenerator } from './application/ports';
+import { GetCurrentUser } from './application/session/SessionUseCases';
 import type { SecretCipher } from './infrastructure/crypto/AesGcmSecretCipher';
 import { YamlProfileSerializer } from './infrastructure/io/YamlProfileSerializer';
 import type { AppDatabase } from './infrastructure/persistence/database';
@@ -53,6 +55,8 @@ export function createContainer({ db, cipher, clock, ids, settings }: ContainerD
       revealSecret: new Exec.RevealExecutionSecret(deps),
       report: new Exec.GetExecutionReport(deps),
     },
+    dashboard: { get: new GetDashboard(deps) },
+    session: { currentUser: new GetCurrentUser(deps) },
   };
 }
 
