@@ -3,7 +3,16 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'apps/api/drizzle/**', 'data/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      'apps/api/drizzle/**',
+      'data/**',
+      // Arquivos gerados por extensões do editor (fora do Git), não são código do projeto.
+      '.github/modernize/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

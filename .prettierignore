@@ -4,3 +4,6 @@ data
 backups
 pnpm-lock.yaml
 apps/api/drizzle
+
+# Arquivos gerados por extensões do editor (fora do Git)
+.github/modernize/
