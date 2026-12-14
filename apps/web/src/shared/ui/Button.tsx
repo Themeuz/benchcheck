@@ -8,7 +8,7 @@ type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-action text-white hover:bg-action-hover active:brightness-95 disabled:bg-fill-strong disabled:text-ink-3',
+    'bg-action text-on-action hover:bg-action-hover active:brightness-95 disabled:bg-fill-strong disabled:text-ink-3',
   secondary: 'bg-fill text-ink hover:bg-fill-strong disabled:text-ink-3',
   plain: 'text-action hover:bg-action-soft disabled:text-ink-3',
   destructive: 'text-critical hover:bg-critical-soft disabled:text-ink-3',
@@ -16,10 +16,15 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-[13px] gap-1.5',
-  md: 'h-9 px-4 text-[14px] gap-1.5',
-  lg: 'h-11 px-5 text-[15px] gap-2',
+  sm: 'h-8 text-[13px] gap-1.5',
+  md: 'h-9 text-[14px] gap-1.5',
+  lg: 'h-11 text-[15px] gap-2',
 };
+
+/* Padding e largura separados: botão só com ícone é quadrado e não pode herdar o padding
+   lateral, senão o ícone encolhe (px-3 e px-0 juntos: vence o que vier depois no CSS). */
+const paddings: Record<Size, string> = { sm: 'px-3', md: 'px-4', lg: 'px-5' };
+const iconOnlyWidths: Record<Size, string> = { sm: 'w-8', md: 'w-9', lg: 'w-11' };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -35,7 +40,7 @@ export function buttonStyles(variant: Variant, size: Size, iconOnly = false, cla
     'transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100',
     variants[variant],
     sizes[size],
-    iconOnly && (size === 'sm' ? 'w-8 px-0' : size === 'md' ? 'w-9 px-0' : 'w-11 px-0'),
+    iconOnly ? iconOnlyWidths[size] : paddings[size],
     className,
   );
 }
