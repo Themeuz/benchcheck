@@ -14,35 +14,35 @@
     'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui,
     sans-serif;
 
-  --color-canvas: #e8edf3;
-  --color-sidebar: #dde4ec;
-  --color-surface: #f7f9fb;
+  --color-canvas: #F5EDD6;
+  --color-sidebar: #E3CD8C;
+  --color-surface: #F5F0E6;
   --color-raised: #ffffff;
   --color-ink: #1e2935;
-  --color-ink-2: #526070;
-  --color-ink-3: #636f7d;
-  --color-hairline: #d3dbe4;
-  --color-fill: #e4e9ef;
-  --color-fill-strong: #d6dde6;
+  --color-ink-2: #AF7664;
+  --color-ink-3: #16463F;
+  --color-hairline: #16463F;
+  --color-fill: #ccc0a7;
+  --color-fill-strong: #ebdfc7;
 
-  --color-action: #28639e;
-  --color-action-hover: #225889;
+  --color-action: #AF7664;
+  --color-action-hover: #392E0E;
   --color-action-soft: color-mix(in oklab, var(--color-action) 12%, var(--color-surface));
   --color-on-action: #ffffff;
 
-  --color-done: #276b48;
-  --color-done-bright: #4c9a6e;
+  --color-done: #165737;
+  --color-done-bright: #0e633a;
   --color-done-soft: color-mix(in oklab, var(--color-done) 12%, var(--color-surface));
   --color-on-done: #ffffff;
-  --color-critical: #a8322e;
+  --color-critical: #9c2905;
   --color-critical-soft: color-mix(in oklab, var(--color-critical) 12%, var(--color-surface));
   --color-on-critical: #ffffff;
-  --color-important: #94491a;
+  --color-important: #c7a02e;
   --color-important-soft: color-mix(in oklab, var(--color-important) 12%, var(--color-surface));
 
   /* Cores das marcas visuais (logo e gráficos): azul e verde pastel. */
   --color-brand-blue: #5f93cf;
-  --color-brand-green: #5fa983;
+  --color-brand-green: #ffffff;
 
   --color-scrim: rgb(20 28 38 / 0.28);
   --color-shadow-1: rgb(30 41 53 / 0.05);
@@ -72,8 +72,8 @@
 @media screen {
   :root[data-theme='dark']:not(:has([data-force-light])) {
     color-scheme: dark;
-    --color-canvas: #212830;
-    --color-sidebar: #1b2128;
+    --color-canvas: #022026;
+    --color-sidebar: #032830;
     --color-surface: #2a313b;
     --color-raised: #48515e;
     --color-ink: #d1d7e0;
@@ -83,8 +83,8 @@
     --color-fill: #333b46;
     --color-fill-strong: #3d4551;
 
-    --color-action: #86b7ee;
-    --color-action-hover: #9cc5f2;
+    --color-action: #086276;
+    --color-action-hover: #086276;
     --color-action-soft: color-mix(in oklab, var(--color-action) 14%, var(--color-surface));
     --color-on-action: #132131;
 
