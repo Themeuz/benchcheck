@@ -2,8 +2,9 @@
 @import '@fontsource-variable/inter';
 
 /*
- * Design tokens. Base neutra e uma só cor de destaque (verde-petróleo); verde, vermelho e
- * âmbar só indicam estado. Superfícies planas com contorno fino: sombra fica para o que flutua.
+ * Design tokens. Claro: areia e palha com destaque marrom. Escuro: cinza-petróleo com destaque
+ * azul-petróleo. Verde, vermelho e âmbar só indicam estado. Superfícies planas com contorno
+ * fino: sombra fica para o que flutua.
  * Raios: tag (6), control (8) e group (12). Textos: 12, 13, 14, 16, 20 e 28 px.
  * O tema escuro redefine as mesmas cores. Contraste de texto conferido (WCAG AA, 4,5:1).
  */
@@ -12,41 +13,41 @@
     'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui,
     sans-serif;
 
-  --color-canvas: #eef2f1;
-  --color-sidebar: #e5ebea;
-  --color-surface: #fcfdfd;
-  --color-raised: #ffffff;
-  --color-ink: #17211f;
-  --color-ink-2: #4f5d5a;
-  --color-ink-3: #596663;
-  --color-hairline: #d9e1df;
-  --color-fill: #e8eeec;
-  --color-fill-strong: #d3dcda;
+  --color-canvas: #f4ecdd;
+  --color-sidebar: #eadfc9;
+  --color-surface: #fdf9f1;
+  --color-raised: #fffdf8;
+  --color-ink: #33281d;
+  --color-ink-2: #625039;
+  --color-ink-3: #695741;
+  --color-hairline: #e2d5bd;
+  --color-fill: #f0e6d3;
+  --color-fill-strong: #dfd0b4;
 
-  --color-action: #0b6475;
-  --color-action-hover: #084f5d;
+  --color-action: #7a5233;
+  --color-action-hover: #644128;
   --color-action-soft: color-mix(in oklab, var(--color-action) 12%, var(--color-surface));
-  --color-on-action: #ffffff;
+  --color-on-action: #fffaf0;
 
-  --color-done: #23694a;
-  --color-done-bright: #2f8560;
+  --color-done: #4a5e33;
+  --color-done-bright: #64774a;
   --color-done-soft: color-mix(in oklab, var(--color-done) 12%, var(--color-surface));
   --color-on-done: #ffffff;
-  --color-critical: #a8322e;
+  --color-critical: #983626;
   --color-critical-soft: color-mix(in oklab, var(--color-critical) 12%, var(--color-surface));
   --color-on-critical: #ffffff;
-  --color-important: #85500f;
+  --color-important: #7f5200;
   --color-important-soft: color-mix(in oklab, var(--color-important) 12%, var(--color-surface));
 
-  /* Cores das marcas visuais (logo e gráficos): petróleo e verde. */
-  --color-brand-blue: #3a8fa1;
-  --color-brand-green: #4f9a74;
+  /* Cores das marcas visuais (logo e gráficos): em andamento e concluído. */
+  --color-brand-blue: #b08052;
+  --color-brand-green: #7f9060;
 
-  --color-scrim: rgb(20 28 38 / 0.28);
-  --color-shadow-1: rgb(30 41 53 / 0.05);
-  --color-shadow-2: rgb(30 41 53 / 0.07);
-  --color-shadow-3: rgb(30 41 53 / 0.16);
-  --color-shadow-ring: rgb(30 41 53 / 0.04);
+  --color-scrim: rgb(51 40 29 / 0.28);
+  --color-shadow-1: rgb(74 52 30 / 0.05);
+  --color-shadow-2: rgb(74 52 30 / 0.07);
+  --color-shadow-3: rgb(74 52 30 / 0.16);
+  --color-shadow-ring: rgb(74 52 30 / 0.04);
 
   --radius-tag: 6px;
   --radius-control: 8px;
