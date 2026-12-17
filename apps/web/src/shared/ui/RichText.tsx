@@ -18,7 +18,7 @@ function renderInline(tokens: Inline[], renderVariable: VariableRenderer): React
         return (
           <code
             key={i}
-            className="rounded-[5px] bg-fill px-1.5 py-0.5 font-mono text-[0.88em] text-ink [overflow-wrap:anywhere]"
+            className="rounded-tag bg-fill px-1.5 py-0.5 font-mono text-[0.88em] text-ink [overflow-wrap:anywhere]"
           >
             {t.value}
           </code>

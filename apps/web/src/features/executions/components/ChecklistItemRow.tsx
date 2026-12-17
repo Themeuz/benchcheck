@@ -109,7 +109,7 @@ export function ChecklistItemRow({
           <div className="min-w-0 flex-1">
             <p
               className={cn(
-                'text-[15px] leading-[1.4] transition-colors',
+                'text-[14px] leading-[1.4] transition-colors',
                 view.resolved && item.kind === 'task' ? 'text-ink-2' : 'text-ink',
                 isNA && 'text-ink-3 line-through decoration-ink-3/60',
               )}
@@ -122,7 +122,9 @@ export function ChecklistItemRow({
                   Crítico
                 </Badge>
               )}
-              {item.severity === 'important' && <Badge tone="important">Importante</Badge>}
+              {item.severity === 'important' && (
+                <span className="text-[12px] font-medium text-important">Importante</span>
+              )}
               {item.isGate && !view.resolved && (
                 <Badge tone="neutral" icon="lock">
                   Bloqueia os próximos
@@ -134,6 +136,19 @@ export function ChecklistItemRow({
             </div>
           </div>
 
+          {canEditEvidence && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="camera"
+              className="-mt-1"
+              title="Adicionar evidência"
+              aria-label={`Adicionar evidência em ${item.title}`}
+              loading={evidencePending}
+              disabled={readOnly || view.locked || evidencePending}
+              onClick={() => fileInput.current?.click()}
+            />
+          )}
           {!readOnly && item.kind !== 'info' && (
             <div className="relative -mt-1 -mr-2">
               <Button
@@ -153,7 +168,7 @@ export function ChecklistItemRow({
                   />
                   <div
                     role="menu"
-                    className="absolute top-9 right-0 z-20 w-56 animate-[toast-in_180ms_var(--ease-spring)] overflow-hidden rounded-[12px] bg-surface py-1 shadow-sheet"
+                    className="absolute top-9 right-0 z-20 w-56 animate-[toast-in_180ms_var(--ease-spring)] overflow-hidden rounded-control bg-surface py-1 shadow-sheet"
                   >
                     <MenuItem
                       icon="note"
@@ -265,7 +280,7 @@ export function ChecklistItemRow({
           </>
         )}
 
-        <div className="mt-3">
+        <div className={cn((evidence.length > 0 || fileError) && 'mt-3')}>
           <input
             ref={fileInput}
             type="file"
@@ -318,22 +333,10 @@ export function ChecklistItemRow({
                       <Icon name="x" size={13} strokeWidth={2.5} />
                     </button>
                   )}
-                  <p className="mt-1 max-w-20 truncate text-[11px] text-ink-3">{file.fileName}</p>
+                  <p className="mt-1 max-w-20 truncate text-[12px] text-ink-3">{file.fileName}</p>
                 </li>
               ))}
             </ul>
-          )}
-          {canEditEvidence && (
-            <Button
-              variant="plain"
-              size="sm"
-              icon="upload"
-              loading={evidencePending}
-              disabled={readOnly || view.locked || evidencePending}
-              onClick={() => fileInput.current?.click()}
-            >
-              Adicionar evidência
-            </Button>
           )}
           {fileError && <p className="mt-1 text-[12px] text-critical">{fileError}</p>}
         </div>
@@ -471,7 +474,7 @@ function NotApplicableDialog({
         </>
       }
     >
-      <p className="mb-4 text-[15px] text-ink-2">
+      <p className="mb-4 text-[14px] text-ink-2">
         “{title}” sai das pendências. A justificativa aparece no relatório.
       </p>
       <TextArea

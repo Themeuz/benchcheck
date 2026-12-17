@@ -22,7 +22,7 @@ export function VariableChip({
 
   if (!variable) {
     return (
-      <span className="rounded-[5px] bg-critical-soft px-1 text-critical">{`{{${variableKey}}}`}</span>
+      <span className="rounded-tag bg-critical-soft px-1 text-critical">{`{{${variableKey}}}`}</span>
     );
   }
 
@@ -40,7 +40,7 @@ export function VariableChip({
         type="button"
         onClick={copy}
         title={`${variable.label} — clique para copiar`}
-        className="rounded-[6px] bg-action-soft px-1.5 py-px font-medium text-action transition-colors hover:bg-action/15"
+        className="rounded-tag bg-action-soft px-1.5 py-px font-medium text-action transition-colors hover:bg-action/15"
       >
         {variable.value}
       </button>
@@ -49,7 +49,7 @@ export function VariableChip({
 
   return (
     <span
-      className="inline-flex items-center gap-0.5 rounded-[6px] bg-fill px-1.5 py-px align-baseline"
+      className="inline-flex items-center gap-0.5 rounded-tag bg-fill px-1.5 py-px align-baseline"
       title={variable.label}
     >
       <Icon name="key" size={13} className="text-ink-3" />

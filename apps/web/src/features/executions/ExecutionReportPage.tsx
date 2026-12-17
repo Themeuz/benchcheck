@@ -94,10 +94,10 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
   ];
 
   return (
-    <article className="rounded-sheet bg-surface p-8 shadow-float sm:p-12 print:rounded-none print:p-0 print:shadow-none">
+    <article className="rounded-group bg-surface p-8 shadow-float sm:p-12 print:rounded-none print:p-0 print:shadow-none">
       <header className="mb-8 flex items-start justify-between gap-6">
         <div>
-          <p className="text-[15px] font-medium text-ink-2">Relatório de formatação</p>
+          <p className="text-[14px] font-medium text-ink-2">Relatório de formatação</p>
           <h1 className="title-large mt-1 break-all">{e.asset.hostname}</h1>
         </div>
         <img src="/favicon.svg" alt="" className="size-10" />

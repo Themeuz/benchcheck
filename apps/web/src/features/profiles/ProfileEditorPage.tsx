@@ -200,7 +200,7 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
                     />
                     <div
                       role="menu"
-                      className="absolute top-10 right-0 z-20 w-60 animate-[toast-in_180ms_var(--ease-spring)] overflow-hidden rounded-[12px] bg-surface py-1 shadow-sheet"
+                      className="absolute top-10 right-0 z-20 w-60 animate-[toast-in_180ms_var(--ease-spring)] overflow-hidden rounded-control bg-surface py-1 shadow-sheet"
                     >
                       <MenuItem
                         icon="copy"
@@ -274,7 +274,7 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
           value={draft.description}
           rows={Math.max(1, draft.description.split('\n').length)}
           onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
-          className="w-full resize-none bg-transparent text-[17px] text-ink-2 outline-none placeholder:text-ink-3/70"
+          className="w-full resize-none bg-transparent text-[16px] text-ink-2 outline-none placeholder:text-ink-3/70"
         />
         <div className="flex flex-wrap items-center gap-2">
           {profile?.status === 'archived' && <Badge>Arquivado</Badge>}
@@ -300,7 +300,7 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
       <section className="space-y-8">
         <div className="px-1">
           <h2 className="title-2">Checklist</h2>
-          <p className="mt-1 text-[15px] text-ink-2">
+          <p className="mt-1 text-[14px] text-ink-2">
             Organize os passos por etapa. A ordem aqui é a ordem do atendimento.
           </p>
         </div>
@@ -312,7 +312,7 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
                 aria-label="Título da categoria"
                 value={category.title}
                 onChange={(e) => setCategory(category.id, (c) => ({ ...c, title: e.target.value }))}
-                className="min-w-0 flex-1 rounded-md bg-transparent py-0.5 text-[15px] font-semibold outline-none focus:bg-surface focus:px-2"
+                className="min-w-0 flex-1 rounded-md bg-transparent py-0.5 text-[14px] font-semibold outline-none focus:bg-surface focus:px-2"
               />
               <Button
                 variant="ghost"
@@ -364,7 +364,7 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
                         <Icon name={KIND_ICON[item.kind]} size={15} strokeWidth={2} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px]">
+                        <span className="block truncate text-[14px]">
                           {item.title || <span className="text-ink-3">Sem título</span>}
                         </span>
                         <span className="footnote flex flex-wrap items-center gap-x-2">
@@ -423,7 +423,7 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
                 onClick={() =>
                   setEditing({ categoryId: category.id, item: newItem(), isNew: true })
                 }
-                className="flex w-full items-center gap-3.5 px-4 py-3 text-left text-[15px] font-medium text-action transition-colors hover:bg-action-soft/60"
+                className="flex w-full items-center gap-3.5 px-4 py-3 text-left text-[14px] font-medium text-action transition-colors hover:bg-action-soft/60"
               >
                 <span className="flex size-[26px] items-center justify-center rounded-full bg-action-soft">
                   <Icon name="plus" size={15} strokeWidth={2.2} />
@@ -447,7 +447,7 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
               placeholder="Nova categoria, ex.: Sistema Operacional"
               value={newCategoryTitle}
               onChange={(e) => setNewCategoryTitle(e.target.value)}
-              className="h-9 min-w-0 flex-1 rounded-control border border-transparent bg-surface px-3 text-[15px] outline-none focus:border-action"
+              className="h-9 min-w-0 flex-1 rounded-control border border-transparent bg-surface px-3 text-[14px] outline-none focus:border-action"
             />
             <Button
               type="submit"
@@ -549,7 +549,7 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
           </>
         }
       >
-        <p className="text-[15px] text-ink-2">As alterações deste perfil ainda não foram salvas.</p>
+        <p className="text-[14px] text-ink-2">As alterações deste perfil ainda não foram salvas.</p>
       </Dialog>
 
       <Dialog
@@ -582,7 +582,7 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
           </>
         }
       >
-        <p className="text-[15px] text-ink-2">
+        <p className="text-[14px] text-ink-2">
           Esta ação não pode ser desfeita. Perfis com atendimentos no histórico não podem ser
           excluídos; arquive-os.
         </p>
@@ -650,7 +650,7 @@ function SaveBar({
 
   return (
     <div className="no-print fixed inset-x-0 bottom-4 z-30 flex justify-center px-4">
-      <div className="w-full max-w-[720px] animate-[toast-in_300ms_var(--ease-spring)] rounded-[18px] bg-surface/90 shadow-sheet backdrop-blur-xl">
+      <div className="w-full max-w-[720px] animate-[toast-in_300ms_var(--ease-spring)] rounded-group bg-surface/90 shadow-sheet backdrop-blur-xl">
         {issues.length > 0 && (
           <ul
             className="max-h-36 space-y-1 overflow-y-auto border-b border-hairline px-5 py-3 text-[13px] text-critical"

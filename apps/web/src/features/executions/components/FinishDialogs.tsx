@@ -57,7 +57,7 @@ export function CompleteDialog({
     >
       {!p.canComplete ? (
         <>
-          <p className="mb-3 text-[15px] text-ink-2">
+          <p className="mb-3 text-[14px] text-ink-2">
             {plural(
               blocking.length,
               'item crítico ou bloqueante precisa',
@@ -71,7 +71,7 @@ export function CompleteDialog({
         <div className="space-y-4">
           {p.requiresAcknowledgement ? (
             <>
-              <p className="text-[15px] text-ink-2">
+              <p className="text-[14px] text-ink-2">
                 {plural(others.length, 'item continua pendente', 'itens continuam pendentes')}. Eles
                 vão aparecer como pendências no relatório.
               </p>
@@ -85,7 +85,7 @@ export function CompleteDialog({
               </div>
             </>
           ) : (
-            <p className="flex items-center gap-2 text-[15px] text-done">
+            <p className="flex items-center gap-2 text-[14px] text-done">
               <Icon name="check" size={18} strokeWidth={2.4} /> Todos os itens foram conferidos.
             </p>
           )}
@@ -170,7 +170,7 @@ export function AbortDialog({
         </>
       }
     >
-      <p className="mb-4 text-[15px] text-ink-2">
+      <p className="mb-4 text-[14px] text-ink-2">
         O atendimento fica no histórico como cancelado e não pode mais ser alterado.
       </p>
       <TextArea

@@ -5,7 +5,7 @@ export type ResolvedTheme = 'light' | 'dark';
 
 /** Mesma chave e mesma regra do script em index.html, que aplica o tema antes da 1ª pintura. */
 export const THEME_STORAGE_KEY = 'benchcheck:theme';
-const THEME_COLORS: Record<ResolvedTheme, string> = { light: '#e8edf3', dark: '#212830' };
+const THEME_COLORS: Record<ResolvedTheme, string> = { light: '#eef2f1', dark: '#172124' };
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)');
 const listeners = new Set<() => void>();

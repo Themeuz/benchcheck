@@ -61,7 +61,7 @@ export function NewExecutionPage() {
     <form onSubmit={submit} className="mx-auto max-w-xl space-y-8">
       <header>
         <h1 className="title-large">Novo atendimento</h1>
-        <p className="mt-1 text-[17px] text-ink-2">Selecione a empresa e identifique a máquina.</p>
+        <p className="mt-1 text-ink-2">Selecione a empresa e identifique a máquina.</p>
       </header>
 
       <Group header="Empresa">
@@ -76,7 +76,7 @@ export function NewExecutionPage() {
                 <div key={p.id} className={rowClass}>
                   <span className="size-[22px] shrink-0 rounded-full border-[1.5px] border-ink-3/30" />
                   <span className="min-w-0 flex-1 opacity-50">
-                    <span className="block truncate text-[15px] font-medium">{p.name}</span>
+                    <span className="block truncate text-[14px] font-medium">{p.name}</span>
                     <span className="footnote block truncate">Ainda não publicado</span>
                   </span>
                   <Link
@@ -106,7 +106,7 @@ export function NewExecutionPage() {
                   {selected && <Icon name="check" size={14} strokeWidth={2.6} />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium">{p.name}</span>
+                  <span className="block truncate text-[14px] font-medium">{p.name}</span>
                   <span className="footnote block truncate">
                     Versão {p.version}, {plural(p.itemCount, 'item', 'itens')}
                     {p.hasUnpublishedChanges && ' (há alterações não publicadas)'}

@@ -4,7 +4,7 @@ import { errorMessage } from '../../shared/lib/api';
 import { formatRelative, plural } from '../../shared/lib/format';
 import { Button, LinkButton } from '../../shared/ui/Button';
 import { Badge, EmptyState, ErrorNotice, PageLoader } from '../../shared/ui/Feedback';
-import { Toggle } from '../../shared/ui/Field';
+import { Segmented } from '../../shared/ui/Field';
 import { Group, LinkRow } from '../../shared/ui/Group';
 import { useToast } from '../../shared/ui/Toast';
 import { useImportProfile, useProfiles } from './api';
@@ -35,11 +35,19 @@ export function ProfilesPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="title-large">Perfis</h1>
-          <p className="mt-1 text-[17px] text-ink-2">
-            As regras e o checklist de formatação de cada empresa atendida.
-          </p>
+          <p className="mt-1 text-ink-2">Checklist de formatação de cada empresa.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented<'active' | 'all'>
+            ariaLabel="Filtrar perfis"
+            size="sm"
+            value={showArchived ? 'all' : 'active'}
+            onChange={(v) => setShowArchived(v === 'all')}
+            options={[
+              { value: 'active', label: 'Ativos' },
+              { value: 'all', label: 'Com arquivados' },
+            ]}
+          />
           <input
             ref={fileRef}
             type="file"
@@ -81,11 +89,6 @@ export function ProfilesPage() {
             <LinkRow
               key={p.id}
               to={`/profiles/${p.id}`}
-              leading={
-                <span className="flex size-10 items-center justify-center rounded-[11px] bg-action-soft text-[17px] font-semibold text-action">
-                  {p.name.trim().charAt(0).toUpperCase()}
-                </span>
-              }
               title={<span className="font-medium">{p.name}</span>}
               subtitle={
                 p.description ||
@@ -112,14 +115,6 @@ export function ProfilesPage() {
           {data.length === 0 && <p className="px-4 py-6 text-center text-ink-2">Nenhum perfil.</p>}
         </Group>
       )}
-
-      <div className="mx-auto max-w-sm rounded-group bg-surface px-4 py-3 shadow-float">
-        <Toggle
-          checked={showArchived}
-          onChange={setShowArchived}
-          label="Mostrar perfis arquivados"
-        />
-      </div>
     </div>
   );
 }

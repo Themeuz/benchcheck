@@ -2,47 +2,45 @@
 @import '@fontsource-variable/inter';
 
 /*
- * Design tokens, no espírito das Apple Human Interface Guidelines.
- * Dois temas com a mesma semântica:
- * - Claro: cinza-azulado suave (sem branco gelo), superfícies quase brancas.
- * - Escuro: cinza-azulado de baixo contraste, inspirado no GitHub Dark Dimmed (Primer).
- * Ação em azul pastel e conclusão em verde sálvia. Contraste de texto conferido (WCAG AA).
- * As sombras usam variáveis de cor para que o tema escuro possa trocá-las.
+ * Design tokens. Base neutra e uma só cor de destaque (verde-petróleo); verde, vermelho e
+ * âmbar só indicam estado. Superfícies planas com contorno fino: sombra fica para o que flutua.
+ * Raios: tag (6), control (8) e group (12). Textos: 12, 13, 14, 16, 20 e 28 px.
+ * O tema escuro redefine as mesmas cores. Contraste de texto conferido (WCAG AA, 4,5:1).
  */
 @theme static {
   --font-sans:
     'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui,
     sans-serif;
 
-  --color-canvas: #F5EDD6;
-  --color-sidebar: #E3CD8C;
-  --color-surface: #F5F0E6;
+  --color-canvas: #eef2f1;
+  --color-sidebar: #e5ebea;
+  --color-surface: #fcfdfd;
   --color-raised: #ffffff;
-  --color-ink: #1e2935;
-  --color-ink-2: #AF7664;
-  --color-ink-3: #16463F;
-  --color-hairline: #16463F;
-  --color-fill: #ccc0a7;
-  --color-fill-strong: #ebdfc7;
+  --color-ink: #17211f;
+  --color-ink-2: #4f5d5a;
+  --color-ink-3: #596663;
+  --color-hairline: #d9e1df;
+  --color-fill: #e8eeec;
+  --color-fill-strong: #d3dcda;
 
-  --color-action: #AF7664;
-  --color-action-hover: #392E0E;
+  --color-action: #0b6475;
+  --color-action-hover: #084f5d;
   --color-action-soft: color-mix(in oklab, var(--color-action) 12%, var(--color-surface));
   --color-on-action: #ffffff;
 
-  --color-done: #165737;
-  --color-done-bright: #0e633a;
+  --color-done: #23694a;
+  --color-done-bright: #2f8560;
   --color-done-soft: color-mix(in oklab, var(--color-done) 12%, var(--color-surface));
   --color-on-done: #ffffff;
-  --color-critical: #9c2905;
+  --color-critical: #a8322e;
   --color-critical-soft: color-mix(in oklab, var(--color-critical) 12%, var(--color-surface));
   --color-on-critical: #ffffff;
-  --color-important: #c7a02e;
+  --color-important: #85500f;
   --color-important-soft: color-mix(in oklab, var(--color-important) 12%, var(--color-surface));
 
-  /* Cores das marcas visuais (logo e gráficos): azul e verde pastel. */
-  --color-brand-blue: #5f93cf;
-  --color-brand-green: #ffffff;
+  /* Cores das marcas visuais (logo e gráficos): petróleo e verde. */
+  --color-brand-blue: #3a8fa1;
+  --color-brand-green: #4f9a74;
 
   --color-scrim: rgb(20 28 38 / 0.28);
   --color-shadow-1: rgb(30 41 53 / 0.05);
@@ -50,13 +48,11 @@
   --color-shadow-3: rgb(30 41 53 / 0.16);
   --color-shadow-ring: rgb(30 41 53 / 0.04);
 
-  --radius-control: 10px;
-  --radius-group: 16px;
-  --radius-sheet: 22px;
+  --radius-tag: 6px;
+  --radius-control: 8px;
+  --radius-group: 12px;
 
-  --shadow-float:
-    0 0 0 1px var(--color-shadow-ring), 0 1px 2px var(--color-shadow-1),
-    0 8px 28px var(--color-shadow-2);
+  --shadow-float: 0 0 0 1px var(--color-hairline);
   --shadow-sheet:
     0 0 0 1px var(--color-shadow-ring), 0 24px 64px var(--color-shadow-3),
     0 2px 8px var(--color-shadow-1);
@@ -72,34 +68,34 @@
 @media screen {
   :root[data-theme='dark']:not(:has([data-force-light])) {
     color-scheme: dark;
-    --color-canvas: #022026;
-    --color-sidebar: #032830;
-    --color-surface: #2a313b;
-    --color-raised: #48515e;
-    --color-ink: #d1d7e0;
-    --color-ink-2: #9ba3ae;
-    --color-ink-3: #8c95a1;
-    --color-hairline: #3a424d;
-    --color-fill: #333b46;
-    --color-fill-strong: #3d4551;
+    --color-canvas: #172124;
+    --color-sidebar: #121b1e;
+    --color-surface: #1f2b2f;
+    --color-raised: #3b4b50;
+    --color-ink: #dde6e7;
+    --color-ink-2: #a3b2b5;
+    --color-ink-3: #97a7ab;
+    --color-hairline: #2f3d42;
+    --color-fill: #29373b;
+    --color-fill-strong: #39494e;
 
-    --color-action: #086276;
-    --color-action-hover: #086276;
+    --color-action: #74c4d3;
+    --color-action-hover: #8fd2df;
     --color-action-soft: color-mix(in oklab, var(--color-action) 14%, var(--color-surface));
-    --color-on-action: #132131;
+    --color-on-action: #06262d;
 
-    --color-done: #86c9a1;
-    --color-done-bright: #7cc29a;
+    --color-done: #86cba5;
+    --color-done-bright: #78c299;
     --color-done-soft: color-mix(in oklab, var(--color-done) 14%, var(--color-surface));
-    --color-on-done: #12261a;
+    --color-on-done: #0d2519;
     --color-critical: #f29c96;
     --color-critical-soft: color-mix(in oklab, var(--color-critical) 14%, var(--color-surface));
     --color-on-critical: #2a1312;
-    --color-important: #e2a96a;
+    --color-important: #e2ad6a;
     --color-important-soft: color-mix(in oklab, var(--color-important) 14%, var(--color-surface));
 
-    --color-brand-blue: #86b7ee;
-    --color-brand-green: #86c9a1;
+    --color-brand-blue: #74c4d3;
+    --color-brand-green: #86cba5;
 
     --color-scrim: rgb(8 12 17 / 0.55);
     --color-shadow-1: rgb(0 0 0 / 0.2);
@@ -118,7 +114,7 @@
     color-scheme: light;
   }
   body {
-    @apply bg-canvas text-ink font-sans text-[15px] leading-[1.47];
+    @apply bg-canvas text-ink font-sans text-[14px] leading-[1.5];
   }
   ::selection {
     background: color-mix(in oklab, var(--color-action) 24%, transparent);
@@ -132,13 +128,13 @@
 
 @layer components {
   .title-large {
-    @apply text-[34px] leading-[1.12] font-bold tracking-[-0.022em];
+    @apply text-[28px] leading-[1.15] font-semibold tracking-[-0.022em];
   }
   .title-2 {
-    @apply text-[22px] leading-[1.2] font-semibold tracking-[-0.016em];
+    @apply text-[20px] leading-[1.2] font-semibold tracking-[-0.016em];
   }
   .headline {
-    @apply text-[17px] leading-[1.3] font-semibold tracking-[-0.01em];
+    @apply text-[16px] leading-[1.3] font-semibold tracking-[-0.01em];
   }
   .footnote {
     @apply text-[13px] leading-[1.38] text-ink-2;

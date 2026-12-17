@@ -45,6 +45,9 @@ const paths = {
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
   arrowUp: 'M12 19V5M6.5 10.5 12 5l5.5 5.5',
   arrowDown: 'M12 5v14M6.5 13.5 12 19l5.5-5.5',
+  terminal: 'M4 5h16v14H4zM7.5 9.5 10 12l-2.5 2.5M12.5 14.5h4',
+  camera:
+    'M4 8h3.5L9 5.5h6L16.5 8H20a.8.8 0 0 1 .8.8v9.4a.8.8 0 0 1-.8.8H4a.8.8 0 0 1-.8-.8V8.8A.8.8 0 0 1 4 8zM12 16.5a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6z',
 } as const;
 
 export type IconName = keyof typeof paths;

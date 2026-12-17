@@ -49,7 +49,7 @@ function RowInner({ leading, trailing, title, subtitle, chevron }: RowBase) {
     <>
       {leading && <div className="flex shrink-0 items-center">{leading}</div>}
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[15px] text-ink">{title}</div>
+        <div className="truncate text-[14px] text-ink">{title}</div>
         {subtitle && <div className="footnote mt-0.5 truncate">{subtitle}</div>}
       </div>
       {trailing && <div className="flex shrink-0 items-center gap-2 text-ink-2">{trailing}</div>}

@@ -2,7 +2,7 @@
 
 Sistema web de **double checking e padronização de formatação de máquinas** para suporte de TI. Cada cliente (empresa) tem um **perfil** com um checklist próprio: sistema operacional, contas, rede/VPN, softwares e periféricos. Na bancada, o técnico escolhe o perfil, informa o hostname ou patrimônio e executa o checklist, com regras condicionais, progresso em tempo real e notas.
 
-Uso **local e individual** (localhost, sem login). UI em pt-BR, estilo Apple HIG (light mode).
+Uso **local e individual** (localhost, sem login). UI em pt-BR, estilo Apple HIG (temas claro e escuro).
 
 ## Comandos
 
@@ -65,7 +65,7 @@ Monorepo pnpm, TypeScript strict.
 
 ## Status (dez/2026)
 
-v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). 58 testes passando. CI em `.github/workflows/ci.yml`.
+v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). Consulta de comandos PowerShell e CMD na barra lateral (`features/commands/catalog.ts`; o site só mostra e copia, nunca executa). 62 testes passando. O visual anterior está na tag Git `layout-original`. CI em `.github/workflows/ci.yml`.
 
 ## Próximos passos sugeridos
 

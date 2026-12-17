@@ -7,7 +7,7 @@ import {
 import { cn } from '../lib/format';
 
 const control =
-  'w-full rounded-control bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 outline-none ' +
+  'w-full rounded-control bg-fill px-3.5 text-[14px] text-ink placeholder:text-ink-3 outline-none ' +
   'border border-transparent transition-[border-color,background-color,box-shadow] duration-150 ' +
   'focus:bg-surface focus:border-action focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-action)_18%,transparent)]';
 
@@ -114,7 +114,7 @@ export function Toggle({
   return (
     <div className="flex items-center justify-between gap-4">
       <label htmlFor={id} className="flex flex-col">
-        <span className="text-[15px]">{label}</span>
+        <span className="text-[14px]">{label}</span>
         {description && <span className="footnote">{description}</span>}
       </label>
       <button
@@ -161,7 +161,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex max-w-full flex-wrap rounded-[9px] bg-fill p-[2px]',
+        'inline-flex max-w-full flex-wrap rounded-control bg-fill p-[2px]',
         disabled && 'opacity-50',
       )}
     >
@@ -176,7 +176,7 @@ export function Segmented<T extends string>({
             disabled={disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              'rounded-[7px] font-medium transition-[background-color,box-shadow,color] duration-200',
+              'rounded-tag font-medium transition-[background-color,box-shadow,color] duration-200',
               size === 'sm' ? 'h-7 px-3 text-[13px]' : 'h-8 px-4 text-[14px]',
               active ? 'bg-raised text-ink shadow-control' : 'text-ink-2 hover:text-ink',
             )}

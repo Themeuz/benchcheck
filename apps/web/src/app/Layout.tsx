@@ -1,6 +1,7 @@
 import { userRoleLabels } from '@benchcheck/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { commandShells, defaultCommandsPath, topicPath } from '../features/commands/catalog';
 import { useExecutions } from '../features/executions/api';
 import { useCurrentUser } from '../features/session/api';
 import { cn } from '../shared/lib/format';
@@ -101,7 +102,7 @@ function Brand() {
   return (
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg">
       <img src="/favicon.svg" alt="" className="size-7 shrink-0" />
-      <span className="truncate text-[17px] font-semibold tracking-[-0.02em]">BenchCheck</span>
+      <span className="truncate text-[16px] font-semibold tracking-[-0.02em]">BenchCheck</span>
     </Link>
   );
 }
@@ -164,7 +165,10 @@ function SidebarContent({
         {collapsed ? undefined : 'Novo atendimento'}
       </LinkButton>
 
-      <nav aria-label="Principal" className="flex flex-col gap-0.5">
+      <nav
+        aria-label="Principal"
+        className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-1"
+      >
         {items.map((item) => {
           const active = item.match(pathname);
           const showCount = item.to === '/executions' && runningCount > 0;
@@ -176,13 +180,7 @@ function SidebarContent({
               aria-current={active ? 'page' : undefined}
               aria-label={collapsed ? item.label : undefined}
               title={collapsed ? item.label : undefined}
-              className={cn(
-                'relative flex h-9 items-center gap-3 rounded-[9px] text-[14px] font-medium transition-colors duration-150',
-                collapsed ? 'justify-center' : 'px-3',
-                active
-                  ? 'bg-surface text-action shadow-control'
-                  : 'text-ink-2 hover:bg-fill hover:text-ink',
-              )}
+              className={navLinkClass(active, collapsed)}
             >
               <Icon name={item.icon} size={18} />
               {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
@@ -200,19 +198,20 @@ function SidebarContent({
             </Link>
           );
         })}
+        <CommandsNav collapsed={collapsed} pathname={pathname} onNavigate={onNavigate} />
       </nav>
 
-      <div className="mt-auto space-y-2 pt-4">
+      <div className="space-y-1 pt-3">
         <ThemeSwitch collapsed={collapsed} />
         {me.data && (
           <div
             className={cn(
-              'flex items-center gap-3 rounded-[10px] p-2',
+              'flex items-center gap-3 rounded-control p-2',
               collapsed && 'justify-center px-0',
             )}
             title={collapsed ? `${me.data.name}, ${userRoleLabels[me.data.role]}` : undefined}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-[13px] font-semibold text-action shadow-control">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-[13px] font-semibold text-action">
               {initials(me.data.name)}
             </span>
             {!collapsed && (
@@ -224,6 +223,113 @@ function SidebarContent({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+const navLinkClass = (active: boolean, collapsed: boolean) =>
+  cn(
+    'relative flex h-9 shrink-0 items-center gap-3 rounded-control text-[14px] font-medium transition-colors duration-150',
+    collapsed ? 'justify-center' : 'px-3',
+    active ? 'bg-surface text-action' : 'text-ink-2 hover:bg-fill hover:text-ink',
+  );
+
+const CLOSED_SHELLS_KEY = 'benchcheck:commands-closed';
+
+function readClosedShells(): string[] {
+  try {
+    return (localStorage.getItem(CLOSED_SHELLS_KEY) ?? '').split(',').filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** Comandos para consulta: PowerShell e CMD, cada um com seus temas. */
+function CommandsNav({
+  collapsed,
+  pathname,
+  onNavigate,
+}: {
+  collapsed: boolean;
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const [closed, setClosed] = useState(readClosedShells);
+
+  if (collapsed) {
+    const active = pathname.startsWith('/commands');
+    return (
+      <Link
+        to={defaultCommandsPath}
+        aria-label="Comandos"
+        aria-current={active ? 'page' : undefined}
+        title="Comandos"
+        className={navLinkClass(active, true)}
+      >
+        <Icon name="terminal" size={18} />
+      </Link>
+    );
+  }
+
+  const toggle = (slug: string) => {
+    const next = closed.includes(slug) ? closed.filter((s) => s !== slug) : [...closed, slug];
+    setClosed(next);
+    try {
+      localStorage.setItem(CLOSED_SHELLS_KEY, next.join(','));
+    } catch {
+      /* sem armazenamento: vale só nesta aba */
+    }
+  };
+
+  return (
+    <div className="mt-4 border-t border-hairline pt-4">
+      <p className="px-3 pb-1 text-[12px] font-medium text-ink-3">Comandos</p>
+      {commandShells.map((shell) => {
+        const open = !closed.includes(shell.slug);
+        const listId = `commands-${shell.slug}`;
+        return (
+          <div key={shell.slug}>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={() => toggle(shell.slug)}
+              className={cn(navLinkClass(false, false), 'w-full')}
+            >
+              <Icon name="terminal" size={18} />
+              <span className="flex-1 text-left">{shell.label}</span>
+              <Icon
+                name="chevronRight"
+                size={14}
+                className={cn('transition-transform duration-150', open && 'rotate-90')}
+              />
+            </button>
+            <ul id={listId} hidden={!open} className="mb-1 ml-[21px] border-l border-hairline pl-2">
+              {shell.topics.map((topic) => {
+                const to = topicPath(shell.slug, topic.slug);
+                const active = pathname === to;
+                return (
+                  <li key={topic.slug}>
+                    <Link
+                      to={to}
+                      onClick={onNavigate}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'flex h-8 items-center rounded-control px-3 text-[13px] font-medium transition-colors duration-150',
+                        active
+                          ? 'bg-surface text-action'
+                          : 'text-ink-2 hover:bg-fill hover:text-ink',
+                      )}
+                    >
+                      {topic.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -256,11 +362,10 @@ function ThemeSwitch({ collapsed }: { collapsed: boolean }) {
 
   return (
     <div>
-      <p className="px-2 pb-1.5 text-[12px] font-medium text-ink-3">Aparência</p>
       <div
         role="radiogroup"
         aria-label="Tema"
-        className="grid grid-cols-3 gap-0.5 rounded-[10px] bg-fill p-[3px]"
+        className="grid grid-cols-3 gap-0.5 rounded-control bg-fill p-[3px]"
       >
         {themeOptions.map((o) => {
           const selected = o.value === preference;
@@ -273,7 +378,7 @@ function ThemeSwitch({ collapsed }: { collapsed: boolean }) {
               title={o.label}
               onClick={() => setPreference(o.value)}
               className={cn(
-                'flex h-7 items-center justify-center rounded-[8px] transition-[background-color,color] duration-150',
+                'flex h-7 items-center justify-center rounded-control transition-[background-color,color] duration-150',
                 selected ? 'bg-raised text-ink shadow-control' : 'text-ink-2 hover:text-ink',
               )}
             >

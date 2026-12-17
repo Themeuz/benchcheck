@@ -1,25 +1,54 @@
 import { createBrowserRouter } from 'react-router';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { ExecutionReportPage } from '../features/executions/ExecutionReportPage';
-import { ExecutionRunPage } from '../features/executions/ExecutionRunPage';
-import { ExecutionsPage } from '../features/executions/ExecutionsPage';
-import { NewExecutionPage } from '../features/executions/NewExecutionPage';
-import { ProfileEditorPage } from '../features/profiles/ProfileEditorPage';
-import { ProfilesPage } from '../features/profiles/ProfilesPage';
-import { EmptyState } from '../shared/ui/Feedback';
+import { EmptyState, PageLoader } from '../shared/ui/Feedback';
 import { Layout } from './Layout';
+
+// Cada tela é baixada só quando aberta, para o app iniciar mais rápido.
+const commands = async () => ({
+  Component: (await import('../features/commands/CommandsPage')).CommandsPage,
+});
+const profileEditor = async () => ({
+  Component: (await import('../features/profiles/ProfileEditorPage')).ProfileEditorPage,
+});
 
 export const router = createBrowserRouter([
   {
     element: <Layout />,
+    HydrateFallback: PageLoader,
     children: [
-      { path: '/', element: <DashboardPage /> },
-      { path: '/executions', element: <ExecutionsPage /> },
-      { path: '/executions/new', element: <NewExecutionPage /> },
-      { path: '/executions/:id', element: <ExecutionRunPage /> },
-      { path: '/profiles', element: <ProfilesPage /> },
-      { path: '/profiles/new', element: <ProfileEditorPage /> },
-      { path: '/profiles/:id', element: <ProfileEditorPage /> },
+      {
+        path: '/',
+        lazy: async () => ({
+          Component: (await import('../features/dashboard/DashboardPage')).DashboardPage,
+        }),
+      },
+      {
+        path: '/executions',
+        lazy: async () => ({
+          Component: (await import('../features/executions/ExecutionsPage')).ExecutionsPage,
+        }),
+      },
+      {
+        path: '/executions/new',
+        lazy: async () => ({
+          Component: (await import('../features/executions/NewExecutionPage')).NewExecutionPage,
+        }),
+      },
+      {
+        path: '/executions/:id',
+        lazy: async () => ({
+          Component: (await import('../features/executions/ExecutionRunPage')).ExecutionRunPage,
+        }),
+      },
+      {
+        path: '/profiles',
+        lazy: async () => ({
+          Component: (await import('../features/profiles/ProfilesPage')).ProfilesPage,
+        }),
+      },
+      { path: '/profiles/new', lazy: profileEditor },
+      { path: '/profiles/:id', lazy: profileEditor },
+      { path: '/commands', lazy: commands },
+      { path: '/commands/:shell/:topic', lazy: commands },
       {
         path: '*',
         element: (
@@ -33,5 +62,11 @@ export const router = createBrowserRouter([
     ],
   },
   // Relatório fora do layout: página limpa para impressão/PDF.
-  { path: '/executions/:id/report', element: <ExecutionReportPage /> },
+  {
+    path: '/executions/:id/report',
+    HydrateFallback: PageLoader,
+    lazy: async () => ({
+      Component: (await import('../features/executions/ExecutionReportPage')).ExecutionReportPage,
+    }),
+  },
 ]);

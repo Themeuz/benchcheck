@@ -55,7 +55,7 @@ export function EmptyState({
         <Icon name={icon} size={26} />
       </div>
       <h3 className="headline">{title}</h3>
-      <p className="mt-1 max-w-sm text-[15px] text-ink-2">{description}</p>
+      <p className="mt-1 max-w-sm text-[14px] text-ink-2">{description}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

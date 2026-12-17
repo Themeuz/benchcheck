@@ -6,7 +6,7 @@ import { Icon } from '../../../shared/ui/Icon';
 import type { DraftVariable } from '../draft';
 
 const inputClass =
-  'h-9 w-full min-w-0 rounded-[8px] border border-transparent bg-fill px-2.5 text-[14px] outline-none transition-colors focus:border-action focus:bg-surface';
+  'h-9 w-full min-w-0 rounded-control border border-transparent bg-fill px-2.5 text-[14px] outline-none transition-colors focus:border-action focus:bg-surface';
 
 const toKey = (label: string) =>
   label

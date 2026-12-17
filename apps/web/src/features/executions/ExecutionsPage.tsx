@@ -43,9 +43,7 @@ export function ExecutionsPage() {
     <div className="space-y-10">
       <header>
         <h1 className="title-large">Atendimentos</h1>
-        <p className="mt-1 text-[17px] text-ink-2">
-          Cada máquina passa pelo checklist da empresa antes da entrega.
-        </p>
+        <p className="mt-1 text-ink-2">Máquinas em andamento e histórico de entregas.</p>
       </header>
 
       {hasNothing ? (
@@ -90,7 +88,7 @@ export function ExecutionsPage() {
                   }
                   title={<span className="font-medium">{e.asset.hostname}</span>}
                   subtitle={`${e.profileName}, iniciado ${formatRelative(e.startedAt)}`}
-                  trailing={<span className="text-[15px] tabular-nums">{e.percent}%</span>}
+                  trailing={<span className="text-[14px] tabular-nums">{e.percent}%</span>}
                 />
               ))}
             </Group>

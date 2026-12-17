@@ -98,18 +98,15 @@ function Run({ execution }: { execution: ExecutionDto }) {
       {/* --------------------------- checklist --------------------------- */}
       <div className="min-w-0 space-y-8 lg:order-1">
         <header>
-          <p className="text-[15px] font-medium text-ink-2">
+          <p className="text-[14px] font-medium text-ink-2">
             {execution.profileName}{' '}
             <span className="text-ink-3">versão {execution.profileVersion}</span>
           </p>
           <h1 className="title-large mt-0.5 break-all">{execution.asset.hostname}</h1>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             <Badge tone={statusTone[execution.status]}>{statusLabel[execution.status]}</Badge>
             {assetBits.map((b) => (
-              <span
-                key={b.label}
-                className="rounded-full bg-surface px-2.5 py-0.5 text-[13px] text-ink-2 shadow-float"
-              >
+              <span key={b.label} className="text-[13px] text-ink-2">
                 {b.label} <span className="font-medium text-ink">{b.value}</span>
               </span>
             ))}
@@ -125,7 +122,7 @@ function Run({ execution }: { execution: ExecutionDto }) {
                 strokeWidth={2.2}
               />
             </div>
-            <div className="flex-1 text-[15px]">
+            <div className="flex-1 text-[14px]">
               <p className="font-medium">
                 {execution.status === 'completed'
                   ? `Concluído em ${formatDateTime(execution.finishedAt)}${execution.completedWithPending ? ', com pendências' : ''}`
@@ -155,7 +152,7 @@ function Run({ execution }: { execution: ExecutionDto }) {
           return (
             <Group
               key={category.id}
-              header={<span className="text-[15px] font-semibold text-ink">{category.title}</span>}
+              header={<span className="text-[14px] font-semibold text-ink">{category.title}</span>}
               aside={
                 actionable.length > 0 && (
                   <span
@@ -217,8 +214,13 @@ function Run({ execution }: { execution: ExecutionDto }) {
 
       {/* --------------------------- painel lateral --------------------------- */}
       <aside className="space-y-4 lg:sticky lg:top-8 lg:order-2 lg:self-start">
-        <section className="flex items-center gap-5 rounded-group bg-surface p-5 shadow-float lg:flex-col lg:gap-4 lg:py-7">
-          <ProgressRing percent={progress.percent} size={168} className="hidden lg:inline-flex" />
+        <section className="flex items-center gap-5 rounded-group bg-surface p-5 shadow-float lg:flex-col lg:gap-4 lg:py-6">
+          <ProgressRing
+            percent={progress.percent}
+            size={120}
+            stroke={10}
+            className="hidden lg:inline-flex"
+          />
           <ProgressRing percent={progress.percent} size={88} stroke={9} className="lg:hidden" />
           <div className="flex-1 lg:text-center">
             <p className="headline">
@@ -297,7 +299,7 @@ function Run({ execution }: { execution: ExecutionDto }) {
           <div className="mx-auto flex max-w-[1120px] items-center gap-3">
             <ProgressRing percent={progress.percent} size={36} stroke={4} />
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold tabular-nums">{progress.percent}%</p>
+              <p className="text-[14px] font-semibold tabular-nums">{progress.percent}%</p>
               <p className="footnote truncate">
                 {pendingCount === 0
                   ? 'Tudo conferido'

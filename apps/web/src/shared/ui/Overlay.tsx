@@ -59,7 +59,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : undefined}
-        className="relative m-2 flex w-full max-w-[520px] animate-[sheet-in_320ms_var(--ease-spring)] flex-col overflow-hidden rounded-sheet bg-surface shadow-sheet"
+        className="relative m-2 flex w-full max-w-[520px] animate-[sheet-in_320ms_var(--ease-spring)] flex-col overflow-hidden rounded-group bg-surface shadow-sheet"
       >
         <header className="flex items-center justify-between gap-3 border-b border-hairline px-6 py-4">
           <h2 className="headline truncate">{title}</h2>
@@ -114,7 +114,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative flex max-h-[90vh] w-full animate-[toast-in_260ms_var(--ease-spring)] flex-col overflow-hidden rounded-sheet bg-surface shadow-sheet',
+          'relative flex max-h-[90vh] w-full animate-[toast-in_260ms_var(--ease-spring)] flex-col overflow-hidden rounded-group bg-surface shadow-sheet',
           wide ? 'max-w-[560px]' : 'max-w-[420px]',
         )}
       >

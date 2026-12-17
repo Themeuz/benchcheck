@@ -2,6 +2,7 @@ export * from './profile.schema';
 export * from './execution.schema';
 export * from './dashboard.schema';
 export * from './session.schema';
+export * from './session.labels';
 
 /** Formato padrão de erro devolvido pela API. */
 export interface ApiErrorDto {

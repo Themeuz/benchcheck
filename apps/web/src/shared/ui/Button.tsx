@@ -18,7 +18,7 @@ const variants: Record<Variant, string> = {
 const sizes: Record<Size, string> = {
   sm: 'h-8 text-[13px] gap-1.5',
   md: 'h-9 text-[14px] gap-1.5',
-  lg: 'h-11 text-[15px] gap-2',
+  lg: 'h-11 text-[14px] gap-2',
 };
 
 /* Padding e largura separados: botão só com ícone é quadrado e não pode herdar o padding
@@ -36,7 +36,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function buttonStyles(variant: Variant, size: Size, iconOnly = false, className?: string) {
   return cn(
-    'inline-flex shrink-0 items-center justify-center rounded-full font-medium whitespace-nowrap',
+    'inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap',
     'transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100',
     variants[variant],
     sizes[size],
