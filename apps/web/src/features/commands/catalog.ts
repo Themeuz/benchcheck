@@ -49,7 +49,7 @@ export const commandShells: CommandShell[] = [
           },
           {
             title: 'Número de série',
-            command: '(Get-CimInstance Win32_BIOS).SerialNumber',
+            command: 'GWMI Win32_Bios | Select-Object SerialNumber',
           },
           {
             title: 'Edição, versão e build do Windows',
@@ -93,6 +93,31 @@ export const commandShells: CommandShell[] = [
             admin: true,
             changes: true,
             note: 'Pode demorar e precisa de internet ou WSUS.',
+          },
+          {
+            title: 'Identificar o usuário conectado',
+            command:
+              '[pscustomobject]@{ Usuario=[Environment]::UserName; Dominio=[Environment]::UserDomainName; Identidade=[Security.Principal.WindowsIdentity]::GetCurrent().Name }',
+            admin: true,
+          },
+          {
+            title: 'Lista de disco por unidade',
+            command:
+              'Get-Volume | Select-Object DriveLetter, FileSystemLabel, FileSystem, HealthStatus, Size, SizeRemaining',
+            admin: true,
+          },
+          {
+            title: 'Gerar relatório básico do computador',
+            command:
+              '[pscustomobject]@{Computador=$env:COMPUTERNAME;Sistema=$os.Caption;Versao=$os.Version;MemoriaGB=[math]::Round($cs.TotalPhysicalMemory/1GB,2);GeradoEm=Get-Date} | Export-Csv $OutputPath -NoTypeInformation -Encoding UTF8',
+            admin: true,
+            note: 'Substitua $OutputPath pelo caminho completo do arquivo CSV de saída.',
+          },
+          {
+            title: 'Verificar o tempo de atividade do computador',
+            command:
+              '$os=Get-CimInstance Win32_OperatingSystem; [pscustomobject]@{UltimaInicializacao=$os.LastBootUpTime;TempoAtivo=(Get-Date)-$os.LastBootUpTime}',
+            admin: true,
           },
         ],
       },
