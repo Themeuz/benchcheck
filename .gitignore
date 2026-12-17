@@ -36,3 +36,6 @@ Thumbs.db
 
 # Marcas de download do Windows (NTFS) copiadas para o WSL
 *:Zone.Identifier
+
+# Cópias automáticas da extensão Local History
+.history/

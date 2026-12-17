@@ -7,3 +7,4 @@ apps/api/drizzle
 
 # Arquivos gerados por extensões do editor (fora do Git)
 .github/modernize/
+.history/

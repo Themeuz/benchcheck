@@ -9,6 +9,7 @@ export default tseslint.config(
       '**/node_modules/**',
       'apps/api/drizzle/**',
       'data/**',
+      '.history/**',
       // Arquivos gerados por extensões do editor (fora do Git), não são código do projeto.
       '.github/modernize/**',
     ],
