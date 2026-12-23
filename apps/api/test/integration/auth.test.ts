@@ -12,9 +12,14 @@ import {
 import { DrizzleUserRepository } from '../../src/infrastructure/persistence/repositories/DrizzleUserRepository';
 import { auditLog, sessions } from '../../src/infrastructure/persistence/schema';
 import { createTestApp, fastHasher, TEST_EMAIL_DOMAINS, type TestApp } from './helpers';
+import {
+  FAKE_STRONG_PASSWORD,
+  FAKE_STRONG_PASSWORD_2,
+  FAKE_WRONG_PASSWORD,
+} from '../fixtures/passwords';
 
-const PASSWORD = 'Lontra-Roxa-Piano-77';
-const NEW_PASSWORD = 'Cavalo-Azul-Grampo-42';
+const PASSWORD = FAKE_STRONG_PASSWORD_2;
+const NEW_PASSWORD = FAKE_STRONG_PASSWORD;
 const MIN = 60_000;
 
 let t: TestApp;
@@ -345,7 +350,7 @@ describe('troca de senha', () => {
   it('exige a senha atual e conta o erro como tentativa', async () => {
     const { repo, user } = await addUser({ temporary: true });
     const token = tokenOf(await login('ana@hinfoluz.com.br', PASSWORD));
-    const res = await change(token, 'Errada-123-xxxxx', NEW_PASSWORD);
+    const res = await change(token, FAKE_WRONG_PASSWORD, NEW_PASSWORD);
     expect(res.statusCode).toBe(400);
     expect(res.json().error.details.issues[0]).toEqual({
       path: 'currentPassword',

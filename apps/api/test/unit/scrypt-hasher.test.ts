@@ -3,33 +3,34 @@ import {
   DEFAULT_SCRYPT,
   ScryptPasswordHasher,
 } from '../../src/infrastructure/crypto/ScryptPasswordHasher';
+import { FAKE_STRONG_PASSWORD } from '../fixtures/passwords';
 
 const hasher = new ScryptPasswordHasher({ ...DEFAULT_SCRYPT, N: 2 ** 10 });
 
 describe('ScryptPasswordHasher', () => {
   it('confere a senha certa e recusa a errada', async () => {
-    const hash = await hasher.hash('Cavalo-Azul-Grampo-42');
-    expect(await hasher.verify('Cavalo-Azul-Grampo-42', hash)).toBe(true);
+    const hash = await hasher.hash(FAKE_STRONG_PASSWORD);
+    expect(await hasher.verify(FAKE_STRONG_PASSWORD, hash)).toBe(true);
     expect(await hasher.verify('cavalo-azul-grampo-42', hash)).toBe(false);
     expect(await hasher.verify('', hash)).toBe(false);
   });
 
   it('não guarda a senha e usa sal diferente a cada hash', async () => {
-    const a = await hasher.hash('Cavalo-Azul-Grampo-42');
-    const b = await hasher.hash('Cavalo-Azul-Grampo-42');
+    const a = await hasher.hash(FAKE_STRONG_PASSWORD);
+    const b = await hasher.hash(FAKE_STRONG_PASSWORD);
     expect(a).not.toBe(b);
     expect(a).not.toContain('Cavalo');
     expect(a).toMatch(/^scrypt\$1024\$8\$1\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
   });
 
   it('padrão de produção usa N=2^15 gravado no hash', async () => {
-    const hash = await new ScryptPasswordHasher().hash('Cavalo-Azul-Grampo-42');
+    const hash = await new ScryptPasswordHasher().hash(FAKE_STRONG_PASSWORD);
     expect(hash.split('$')[1]).toBe(String(2 ** 15));
   });
 
   it('confere hash antigo mesmo depois de mudar o custo padrão', async () => {
-    const old = await hasher.hash('Cavalo-Azul-Grampo-42');
-    expect(await new ScryptPasswordHasher().verify('Cavalo-Azul-Grampo-42', old)).toBe(true);
+    const old = await hasher.hash(FAKE_STRONG_PASSWORD);
+    expect(await new ScryptPasswordHasher().verify(FAKE_STRONG_PASSWORD, old)).toBe(true);
   });
 
   it('trata acento composto e decomposto como a mesma senha', async () => {
@@ -38,7 +39,7 @@ describe('ScryptPasswordHasher', () => {
   });
 
   it('hash malformado ou adulterado devolve false sem lançar', async () => {
-    const good = await hasher.hash('Cavalo-Azul-Grampo-42');
+    const good = await hasher.hash(FAKE_STRONG_PASSWORD);
     const parts = good.split('$');
     for (const bad of [
       '',
@@ -48,6 +49,6 @@ describe('ScryptPasswordHasher', () => {
       [...parts.slice(0, 1), '1000', ...parts.slice(2)].join('$'), // N não é potência de 2
       [...parts.slice(0, 5), 'AAAA'].join('$'), // hash curto
     ])
-      expect(await hasher.verify('Cavalo-Azul-Grampo-42', bad)).toBe(false);
+      expect(await hasher.verify(FAKE_STRONG_PASSWORD, bad)).toBe(false);
   });
 });

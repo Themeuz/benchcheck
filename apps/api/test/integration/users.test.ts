@@ -7,6 +7,11 @@ import { createContainer } from '../../src/container';
 import { AesGcmSecretCipher } from '../../src/infrastructure/crypto/AesGcmSecretCipher';
 import { DrizzleUserRepository } from '../../src/infrastructure/persistence/repositories/DrizzleUserRepository';
 import { uuidGenerator } from '../../src/infrastructure/system';
+import {
+  FAKE_PASSWORD_WITH_SURNAME,
+  FAKE_STRONG_PASSWORD,
+  FAKE_WEAK_PASSWORD,
+} from '../fixtures/passwords';
 
 let t: TestApp;
 let c: ReturnType<typeof createContainer>;
@@ -28,7 +33,7 @@ afterEach(() => t.close());
 const admin = {
   name: 'Ana Souza',
   email: 'Ana.Souza@hinfoluz.com.br',
-  password: 'Cavalo-Azul-Grampo-42',
+  password: FAKE_STRONG_PASSWORD,
 };
 
 async function code(fn: () => Promise<unknown>): Promise<string> {
@@ -82,10 +87,14 @@ describe('primeiro administrador', () => {
       await code(() => c.users.createFirstAdmin.execute({ ...admin, email: 'ana@gmail.com' })),
     ).toMatch(/^VALIDATION: Use um e-mail da empresa/);
     expect(
-      await code(() => c.users.createFirstAdmin.execute({ ...admin, password: 'Senha@2026!!' })),
+      await code(() =>
+        c.users.createFirstAdmin.execute({ ...admin, password: FAKE_WEAK_PASSWORD }),
+      ),
     ).toMatch(/^VALIDATION: Essa senha é fácil de adivinhar/);
     expect(
-      await code(() => c.users.createFirstAdmin.execute({ ...admin, password: 'Souza#Cavalo42' })),
+      await code(() =>
+        c.users.createFirstAdmin.execute({ ...admin, password: FAKE_PASSWORD_WITH_SURNAME }),
+      ),
     ).toMatch(/nome/);
     expect(await t.db.select().from(users).all()).toHaveLength(0);
     expect(await t.db.select().from(auditLog).all()).toHaveLength(0);
