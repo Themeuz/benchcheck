@@ -50,6 +50,10 @@ Monorepo pnpm, TypeScript strict.
 - Concluir: item `critical` ou ponto de bloqueio pendente **bloqueia**. Outras pendências exigem `acknowledgePending`.
 - "Não se aplica" exige justificativa e não vale para itens críticos nem para pontos de bloqueio.
 - Toda ação gera um `ExecutionEvent` (trilha de auditoria append-only).
+- Cargos fixos em `domain/access/Access.ts`: Técnico Jr (padrão de toda conta), Técnico Pleno e Administrador. Permissão é checada no servidor com `assertCan` (403 `FORBIDDEN`); o front só esconde botões.
+- Contas (`UserAccount`) são criadas pelo administrador, sem autocadastro, com e-mail dos domínios permitidos (só o domínio exato) e senha provisória (`generateTemporaryPassword`, 16 caracteres) que precisa ser trocada no primeiro login. Contas nunca são apagadas, só desativadas.
+- Sempre há pelo menos um administrador ativo; ninguém desativa a própria conta. Trocar cargo, senha ou desativar encerra as sessões (`sessionsValidAfter`).
+- Senha (`validatePassword`): 12 a 128 caracteres, maiúscula, minúscula, número e especial; sem o próprio e-mail ou nome e fora da lista de palavras fracas, inclusive com troca de letra por símbolo. 5 erros seguidos bloqueiam o login por 15 minutos.
 
 ## Segurança
 
@@ -69,7 +73,7 @@ Monorepo pnpm, TypeScript strict.
 
 ## Status (dez/2026)
 
-v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). Consulta de comandos PowerShell e CMD na barra lateral (`features/commands/catalog.ts`; o site só mostra e copia, nunca executa; "Script NNN" nos comentários indica o .ps1 de origem). 80 testes passando. Página 404 própria, CTAs e links internos entre perfil e atendimentos (`?profileId=`). O visual anterior está na tag Git `layout-original`. CI em `.github/workflows/ci.yml`.
+v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). Consulta de comandos PowerShell e CMD na barra lateral (`features/commands/catalog.ts`; o site só mostra e copia, nunca executa; "Script NNN" nos comentários indica o .ps1 de origem). 118 testes passando. Login em andamento: passo 1 (domínio de cargos, senha e contas) pronto. Página 404 própria, CTAs e links internos entre perfil e atendimentos (`?profileId=`). O visual anterior está na tag Git `layout-original`. CI em `.github/workflows/ci.yml`.
 
 ## Próximos passos sugeridos
 
