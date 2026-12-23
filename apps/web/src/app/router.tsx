@@ -1,5 +1,5 @@
 import { createBrowserRouter } from 'react-router';
-import { EmptyState, PageLoader } from '../shared/ui/Feedback';
+import { PageLoader } from '../shared/ui/Feedback';
 import { Layout } from './Layout';
 
 // Cada tela é baixada só quando aberta, para o app iniciar mais rápido.
@@ -49,15 +49,10 @@ export const router = createBrowserRouter([
       { path: '/profiles/:id', lazy: profileEditor },
       { path: '/commands', lazy: commands },
       { path: '/commands/:shell/:topic', lazy: commands },
+      // 404 baixado só quando alguém cai num endereço inexistente.
       {
         path: '*',
-        element: (
-          <EmptyState
-            icon="search"
-            title="Página não encontrada"
-            description="Use o menu para voltar ao Painel."
-          />
-        ),
+        lazy: async () => ({ Component: (await import('./NotFoundPage')).NotFoundPage }),
       },
     ],
   },
