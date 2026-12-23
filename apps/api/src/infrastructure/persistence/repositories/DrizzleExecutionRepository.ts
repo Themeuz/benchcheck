@@ -1,6 +1,8 @@
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, like, or, type SQL } from 'drizzle-orm';
 import { ExecutionLog, type ExecutionFact, type ItemState } from '../../../domain';
 import type {
+  EvidenceChange,
+  EvidenceFileStore,
   ExecutionFilter,
   ExecutionRepository,
   ExecutionSummary,
@@ -23,7 +25,14 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
     private readonly db: AppDatabase,
     private readonly codec: SnapshotCodec,
     private readonly writes: WriteQueue,
+    /** Sem armazenamento externo, a foto vai para a coluna `data` do banco. */
+    private readonly files: EvidenceFileStore | null = null,
   ) {}
+
+  /** Uma pasta por atendimento; o id da foto já é único. */
+  private static evidenceKey(executionId: string, evidenceId: string) {
+    return `evidence/${executionId}/${evidenceId}`;
+  }
 
   async findById(id: string): Promise<ExecutionLog | null> {
     const row = await this.db.select().from(executions).where(eq(executions.id, id)).get();
@@ -113,13 +122,39 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
     });
   }
 
-  async save(
-    execution: ExecutionLog,
-    evidenceChange?: { kind: 'add'; id: string; data: Uint8Array } | { kind: 'remove'; id: string },
-  ): Promise<void> {
+  async save(execution: ExecutionLog, evidenceChange?: EvidenceChange): Promise<void> {
     const s = execution.snapshotState;
     const percent = execution.evaluate().progress.percent;
 
+    // Foto nova vai primeiro para o armazenamento externo; se o banco falhar depois, ela é apagada.
+    let storedKey: string | null = null;
+    if (evidenceChange?.kind === 'add' && this.files) {
+      const evidence = s.evidence.find((file) => file.id === evidenceChange.id);
+      if (!evidence) throw new Error('A evidência adicionada não está no estado do atendimento.');
+      storedKey = DrizzleExecutionRepository.evidenceKey(s.id, evidence.id);
+      await this.files.put(storedKey, evidenceChange.data, evidence.contentType);
+    }
+    let removedKey: string | null = null;
+
+    try {
+      await this.writeExecution(s, percent, evidenceChange, storedKey, (key) => {
+        removedKey = key;
+      });
+    } catch (error) {
+      if (storedKey) await this.files?.remove(storedKey).catch(() => undefined);
+      throw error;
+    }
+    // Só depois do commit: se falhar, sobra um arquivo sem uso, mas nenhuma foto some do atendimento.
+    if (removedKey) await this.files?.remove(removedKey).catch(() => undefined);
+  }
+
+  private async writeExecution(
+    s: ExecutionLog['snapshotState'],
+    percent: number,
+    evidenceChange: EvidenceChange | undefined,
+    storedKey: string | null,
+    onRemovedKey: (key: string) => void,
+  ): Promise<void> {
     await this.writes.run(() =>
       this.db.transaction(async (tx) => {
         const exists = await tx
@@ -226,10 +261,22 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
             .values({
               ...evidence,
               executionId: s.id,
-              data: Buffer.from(evidenceChange.data),
+              data: storedKey ? null : Buffer.from(evidenceChange.data),
+              storageKey: storedKey,
             })
             .run();
         } else if (evidenceChange?.kind === 'remove') {
+          const removed = await tx
+            .select({ storageKey: executionEvidence.storageKey })
+            .from(executionEvidence)
+            .where(
+              and(
+                eq(executionEvidence.executionId, s.id),
+                eq(executionEvidence.id, evidenceChange.id),
+              ),
+            )
+            .get();
+          if (removed?.storageKey) onRemovedKey(removed.storageKey);
           await tx
             .delete(executionEvidence)
             .where(
@@ -253,6 +300,10 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
       )
       .get();
     if (!row) return null;
+    const data = row.storageKey
+      ? await this.readStoredEvidence(row.storageKey)
+      : (row.data ?? null);
+    if (!data) return null;
     return {
       evidence: {
         id: row.id,
@@ -262,8 +313,17 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
         size: row.size,
         createdAt: row.createdAt,
       },
-      data: row.data,
+      data,
     };
+  }
+
+  private async readStoredEvidence(key: string): Promise<Uint8Array | null> {
+    if (!this.files) {
+      throw new Error(
+        'Esta foto está no armazenamento externo, mas ele não está configurado (BLOB_READ_WRITE_TOKEN).',
+      );
+    }
+    return this.files.get(key);
   }
 
   async listDashboardFacts(finishedSince: Date): Promise<ExecutionFact[]> {

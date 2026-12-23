@@ -183,7 +183,10 @@ export const executionEvidence = sqliteTable(
       enum: ['image/jpeg', 'image/png', 'image/webp'],
     }).notNull(),
     size: integer('size').notNull(),
-    data: blob('data', { mode: 'buffer' }).notNull(),
+    /** Bytes da foto quando ela fica no próprio banco (uso local e fotos antigas). */
+    data: blob('data', { mode: 'buffer' }),
+    /** Chave no armazenamento externo (Vercel Blob em produção); nulo quando `data` tem a foto. */
+    storageKey: text('storage_key'),
     createdAt: timestamp('created_at').notNull(),
   },
   (t) => [index('evidence_by_execution_item').on(t.executionId, t.itemId)],

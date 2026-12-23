@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { createContainer, type Container } from '../../src/container';
 import { AesGcmSecretCipher } from '../../src/infrastructure/crypto/AesGcmSecretCipher';
 import { openDatabase, type AppDatabase } from '../../src/infrastructure/persistence/database';
-import type { PasswordHasher } from '../../src/application/ports';
+import type { EvidenceFileStore, PasswordHasher } from '../../src/application/ports';
 import type { WriteQueue } from '../../src/infrastructure/persistence/WriteQueue';
 import { uuidGenerator } from '../../src/infrastructure/system';
 import { buildApp, type BuildAppOptions } from '../../src/presentation/http/app';
@@ -34,7 +34,7 @@ export interface TestApp {
 
 export async function createTestApp(
   options: BuildAppOptions = {},
-  deps: { hasher?: PasswordHasher; localMode?: boolean } = {},
+  deps: { hasher?: PasswordHasher; localMode?: boolean; evidenceFiles?: EvidenceFileStore } = {},
 ): Promise<TestApp> {
   const { db, writes, close } = await openDatabase(':memory:');
   let tick = Date.parse('2026-01-01T10:00:00Z');
@@ -51,6 +51,7 @@ export async function createTestApp(
       localModeWithoutAccounts: deps.localMode ?? true,
     },
     hasher: deps.hasher ?? fastHasher,
+    evidenceFiles: deps.evidenceFiles ?? null,
   });
   const app = await buildApp(container, options);
   return {

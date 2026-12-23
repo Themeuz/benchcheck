@@ -1,6 +1,18 @@
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createClient } from '@libsql/client';
+import { drizzle } from 'drizzle-orm/libsql';
+import { migrate } from 'drizzle-orm/libsql/migrator';
 import { sql, type SQL } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createContainer } from '../../src/container';
@@ -11,6 +23,7 @@ import {
   type AppDatabase,
   type DatabaseHandle,
 } from '../../src/infrastructure/persistence/database';
+import * as schema from '../../src/infrastructure/persistence/schema';
 import { checklistItems, profileVariables } from '../../src/infrastructure/persistence/schema';
 import { WriteQueue } from '../../src/infrastructure/persistence/WriteQueue';
 import { systemClock, uuidGenerator } from '../../src/infrastructure/system';
@@ -111,6 +124,79 @@ describe('banco libSQL em arquivo', () => {
     expect(Number(await scalar(handle.db, sql`select count(*) from profiles`))).toBe(1);
   });
 });
+
+describe('migration 0003 (fotos fora do banco)', () => {
+  it('mantém as fotos antigas, gravadas no banco, ao criar a coluna storage_key', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'bc-mig-'));
+    const path = join(dir, 'bench.db');
+    // Migrations só até a 0002: o banco fica como estava antes desta mudança.
+    const real = resolve(dirname(fileURLToPath(import.meta.url)), '../../drizzle');
+    const old = join(dir, 'drizzle');
+    cpSync(real, old, { recursive: true });
+    const journalPath = join(old, 'meta', '_journal.json');
+    const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as {
+      entries: { idx: number; tag: string }[];
+    };
+    const later = journal.entries.filter((e) => e.idx >= 3);
+    for (const e of later) unlinkSync(join(old, `${e.tag}.sql`));
+    journal.entries = journal.entries.filter((e) => e.idx < 3);
+    writeFileSync(journalPath, JSON.stringify(journal));
+
+    const client = createClient({ url: `file:${path}` });
+    await migrate(drizzle(client), { migrationsFolder: old });
+    client.close();
+
+    // Perfil e atendimento não mudaram de formato; a foto entra com as colunas antigas.
+    const before = await openDatabaseWithoutMigrations(path);
+    const c = containerFor(before);
+    const profile = await c.profiles.create.execute(sampleDocument());
+    await c.profiles.publish.execute(profile.id);
+    const execution = await c.executions.start.execute(
+      profile.id,
+      { hostname: 'PC-ANTIGO', assetTag: null, serialNumber: null, model: null },
+      LOCAL_ACTOR,
+    );
+    const photo = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    await before.db.run(
+      sql`INSERT INTO execution_evidence (id, execution_id, item_id, file_name, content_type, size, data, created_at)
+          VALUES ('foto-antiga', ${execution.id}, 'item', 'antiga.jpg', 'image/jpeg', ${photo.length}, ${photo}, 0)`,
+    );
+    before.close();
+
+    handle = await openDatabase(path);
+    const file = await containerFor(handle).executions.getEvidence.execute(
+      execution.id,
+      'foto-antiga',
+      LOCAL_ACTOR,
+    );
+    expect(Buffer.from(file.data)).toEqual(photo);
+    expect(await scalar(handle.db, sql`SELECT count(storage_key) FROM execution_evidence`)).toBe(0);
+    expect(await scalar(handle.db, sql`SELECT count(*) FROM __drizzle_migrations`)).toBe(
+      journal.entries.length + later.length,
+    );
+  });
+});
+
+/** Abre o arquivo sem aplicar migrations (para montar um banco no formato antigo). */
+async function openDatabaseWithoutMigrations(path: string): Promise<DatabaseHandle> {
+  const client = createClient({ url: `file:${path}` });
+  return { db: drizzle(client, { schema }), writes: new WriteQueue(), close: () => client.close() };
+}
+
+/** Mesma chave nos dois lados do teste: os segredos do perfil precisam abrir depois da migration. */
+const MIGRATION_TEST_KEY = AesGcmSecretCipher.generateKey();
+
+function containerFor(h: DatabaseHandle) {
+  return createContainer({
+    db: h.db,
+    writes: h.writes,
+    cipher: new AesGcmSecretCipher(MIGRATION_TEST_KEY),
+    clock: systemClock,
+    ids: uuidGenerator,
+    settings: { technicianName: 'Técnico Teste' },
+    auth: { allowedEmailDomains: ['hinfoluz.com.br'] },
+  });
+}
 
 describe('resolveDatabaseUrl', () => {
   it('trata caminho, file:, memória e Turso', () => {

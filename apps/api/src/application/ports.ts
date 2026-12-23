@@ -63,6 +63,19 @@ export interface ExecutionRepository {
 export type EvidenceChange =
   { kind: 'add'; id: string; data: Uint8Array } | { kind: 'remove'; id: string };
 
+/**
+ * Armazenamento das fotos fora do banco (em produção, o Vercel Blob privado). Sem ele, as
+ * fotos ficam no próprio banco, como no uso local. As chaves nunca viram link público: quem
+ * entrega a foto é a API, depois de conferir o acesso.
+ */
+export interface EvidenceFileStore {
+  put(key: string, data: Uint8Array, contentType: string): Promise<void>;
+  /** `null` quando o arquivo não existe mais. */
+  get(key: string): Promise<Uint8Array | null>;
+  /** Apagar uma chave que não existe não é erro. */
+  remove(key: string): Promise<void>;
+}
+
 export interface Clock {
   now(): Date;
 }

@@ -6,6 +6,7 @@ import type {
   AppSettings,
   AuthSettings,
   Clock,
+  EvidenceFileStore,
   IdGenerator,
   PasswordHasher,
 } from './application/ports';
@@ -37,6 +38,8 @@ export interface ContainerDeps {
   auth: AuthSettings;
   /** Troque por parâmetros mais leves só nos testes. */
   hasher?: PasswordHasher;
+  /** Fotos fora do banco (Vercel Blob em produção). Sem ele, elas ficam no próprio banco. */
+  evidenceFiles?: EvidenceFileStore | null;
 }
 
 /** Composition root: liga portas às implementações concretas (injeção manual de dependências). */
@@ -49,10 +52,11 @@ export function createContainer({
   settings,
   auth,
   hasher = new ScryptPasswordHasher(),
+  evidenceFiles = null,
 }: ContainerDeps) {
   const codec = new SnapshotCodec(cipher);
   const profiles = new DrizzleProfileRepository(db, codec, writes);
-  const executions = new DrizzleExecutionRepository(db, codec, writes);
+  const executions = new DrizzleExecutionRepository(db, codec, writes, evidenceFiles);
   const reports = new MarkdownReportRenderer();
   const users = new DrizzleUserRepository(db, writes);
   const audit = new DrizzleAuditLog(db, writes);
