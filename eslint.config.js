@@ -26,11 +26,40 @@ export default tseslint.config(
     },
   },
   {
+    // Nada de código montado a partir de texto em tempo de execução.
+    rules: { 'no-eval': 'error', 'no-implied-eval': 'error', 'no-new-func': 'error' },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'Use o parser shared/lib/richText.ts; HTML cru abre brecha para XSS.',
+        },
+      ],
+    },
+  },
+  {
+    // SQL sempre parametrizado pelo Drizzle: nada de texto concatenado virando consulta.
+    files: ['apps/api/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[object.name='sql'][property.name='raw']",
+          message:
+            'sql.raw() não escapa valores. Use os operadores do Drizzle ou sql`` com ${valor}.',
+        },
+        {
+          selector: "MemberExpression[property.name='$client']",
+          message: 'Acesse o banco pelo Drizzle, não pelo driver cru.',
+        },
+      ],
     },
   },
   {
