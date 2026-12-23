@@ -23,6 +23,8 @@ export interface AppConfig {
   allowedEmailDomains: string[];
   /** Cookie de sessão só por HTTPS. Liga sozinho no Vercel. */
   secureCookies: boolean;
+  /** Uso sem login enquanto não houver contas: só em localhost, com banco em arquivo e sem HTTPS. */
+  localModeWithoutAccounts: boolean;
 }
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
@@ -51,10 +53,13 @@ export function loadConfig(): AppConfig {
   const remoteUrl = process.env.DATABASE_URL?.trim();
   const dbPath = process.env.DATABASE_PATH?.trim() || 'data/benchcheck.db';
 
+  const host = process.env.HOST ?? '127.0.0.1';
+  const secureCookies = process.env.SECURE_COOKIES === 'true' || process.env.VERCEL === '1';
+
   return {
     port: Number(process.env.PORT ?? 4317),
-    // Apenas localhost: o sistema não tem autenticação por design (uso individual na bancada).
-    host: process.env.HOST ?? '127.0.0.1',
+    // Padrão só localhost. Expor na rede exige contas: o modo local sem login desliga sozinho.
+    host,
     databaseUrl: remoteUrl || (isAbsolute(dbPath) ? dbPath : resolve(REPO_ROOT, dbPath)),
     databaseAuthToken: process.env.TURSO_AUTH_TOKEN?.trim() || undefined,
     masterKey,
@@ -68,6 +73,8 @@ export function loadConfig(): AppConfig {
       .split(',')
       .map((d) => d.trim())
       .filter(Boolean),
-    secureCookies: process.env.SECURE_COOKIES === 'true' || process.env.VERCEL === '1',
+    secureCookies,
+    localModeWithoutAccounts:
+      LOCAL_HOSTS.includes(host) && !remoteUrl && !secureCookies && process.env.VERCEL !== '1',
   };
 }
