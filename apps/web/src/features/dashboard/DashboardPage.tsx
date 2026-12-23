@@ -11,6 +11,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { ProgressRing } from '../../shared/ui/ProgressRing';
 import { useExecutions } from '../executions/api';
 import { useDashboard } from './api';
+import { useCan } from '../session/api';
 
 const shortDay = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
 const longDay = new Intl.DateTimeFormat('pt-BR', {
@@ -23,6 +24,7 @@ const longDay = new Intl.DateTimeFormat('pt-BR', {
 export function DashboardPage() {
   const dashboard = useDashboard();
   const running = useExecutions({ status: 'in_progress', limit: 50 });
+  const canManageProfiles = useCan('profiles:manage');
 
   if (dashboard.isPending) return <PageLoader />;
   if (dashboard.error) return <ErrorNotice message={errorMessage(dashboard.error)} />;
@@ -138,7 +140,7 @@ export function DashboardPage() {
           </>
         }
         links={[
-          { label: 'Perfis das empresas', to: '/profiles' },
+          ...(canManageProfiles ? [{ label: 'Perfis das empresas', to: '/profiles' }] : []),
           { label: 'Comandos PowerShell e CMD', to: '/commands' },
         ]}
       />
@@ -328,12 +330,16 @@ function ProfileBar({ profile: p, max }: { profile: DashboardProfileDto; max: nu
     { n: p.aborted, className: 'bg-ink-3/60', label: 'cancelados' },
   ].filter((x) => x.n > 0);
   const description = parts.map((x) => `${x.n} ${x.label}`).join(', ');
+  // Quem não edita perfis vai para os atendimentos da empresa.
+  const canManageProfiles = useCan('profiles:manage');
 
   return (
     <li>
       <div className="flex items-baseline justify-between gap-3">
         <Link
-          to={`/profiles/${p.profileId}`}
+          to={
+            canManageProfiles ? `/profiles/${p.profileId}` : `/executions?profileId=${p.profileId}`
+          }
           className="truncate text-[14px] font-medium hover:text-action"
         >
           {p.profileName}

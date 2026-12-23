@@ -10,12 +10,14 @@ import { Group } from '../../shared/ui/Group';
 import { Icon } from '../../shared/ui/Icon';
 import { useProfiles } from '../profiles/api';
 import { useStartExecution } from './api';
+import { useCan } from '../session/api';
 
 export function NewExecutionPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const profiles = useProfiles();
   const start = useStartExecution();
+  const canManageProfiles = useCan('profiles:manage');
 
   const [profileId, setProfileId] = useState<string | null>(params.get('profileId'));
   const [hostname, setHostname] = useState('');
@@ -33,9 +35,15 @@ export function NewExecutionPage() {
         title="Nenhum perfil de empresa"
         description="Crie o perfil do cliente com o checklist dele e volte aqui para iniciar o atendimento."
         action={
-          <LinkButton to="/profiles/new" variant="primary" size="lg" icon="plus">
-            Adicionar perfil
-          </LinkButton>
+          canManageProfiles ? (
+            <LinkButton to="/profiles/new" variant="primary" size="lg" icon="plus">
+              Adicionar perfil
+            </LinkButton>
+          ) : (
+            <p className="text-[14px] text-ink-2">
+              Peça a um Técnico Pleno ou ao administrador para cadastrar o perfil.
+            </p>
+          )
         }
       />
     );
@@ -83,12 +91,14 @@ export function NewExecutionPage() {
                     <span className="block truncate text-[14px] font-medium">{p.name}</span>
                     <span className="footnote block truncate">Ainda não publicado</span>
                   </span>
-                  <Link
-                    to={`/profiles/${p.id}`}
-                    className="text-[13px] font-medium text-action hover:underline"
-                  >
-                    Abrir para publicar
-                  </Link>
+                  {canManageProfiles && (
+                    <Link
+                      to={`/profiles/${p.id}`}
+                      className="text-[13px] font-medium text-action hover:underline"
+                    >
+                      Abrir para publicar
+                    </Link>
+                  )}
                 </div>
               );
             }
