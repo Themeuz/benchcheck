@@ -29,6 +29,11 @@ export interface ExecutionLogState {
   readonly completedWithPending: boolean;
   readonly closingNote: string;
   readonly abortReason: string | null;
+  /** Conta que abriu o atendimento; null no modo local e nos atendimentos antigos. */
+  readonly createdBy: string | null;
+  /** Exclusão reversível: o atendimento sai das listas, mas nada é apagado. */
+  readonly deletedAt: Date | null;
+  readonly deletedBy: string | null;
 }
 
 export interface StartExecutionParams {
@@ -36,6 +41,7 @@ export interface StartExecutionParams {
   snapshot: ProfileSnapshot;
   asset: Asset;
   technician: string;
+  createdBy?: string | null;
   now: Date;
 }
 
@@ -47,6 +53,8 @@ export interface StartExecutionParams {
 export class ExecutionLog {
   private readonly itemIndex: ReadonlyMap<string, ChecklistItem>;
   private cachedEvaluation: Evaluation | null = null;
+  /** Quem está agindo agora; vai em cada evento gravado. Não é persistido. */
+  private actorId: string | null = null;
 
   private constructor(private state: ExecutionLogState) {
     this.itemIndex = new Map(
@@ -77,7 +85,11 @@ export class ExecutionLog {
       completedWithPending: false,
       closingNote: '',
       abortReason: null,
+      createdBy: params.createdBy ?? null,
+      deletedAt: null,
+      deletedBy: null,
     });
+    log.actorId = params.createdBy ?? null;
     log.record(
       'started',
       null,
@@ -99,6 +111,15 @@ export class ExecutionLog {
   }
   get snapshotState(): ExecutionLogState {
     return this.state;
+  }
+  get isDeleted(): boolean {
+    return this.state.deletedAt !== null;
+  }
+
+  /** Define quem faz as próximas ações (conta logada). Encadeável. */
+  actingAs(actorId: string | null): this {
+    this.actorId = actorId;
+    return this;
   }
 
   evaluate(): Evaluation {
@@ -279,6 +300,43 @@ export class ExecutionLog {
     this.record('aborted', null, trimmed, now);
   }
 
+  /**
+   * Reabre um atendimento concluído ou cancelado para correção. Exige motivo, que fica
+   * na trilha de auditoria; a conclusão anterior também continua registrada lá.
+   */
+  reopen(reason: string, now: Date): void {
+    this.assertNotDeleted();
+    if (this.state.status === 'in_progress')
+      throw DomainError.rule('Este atendimento já está em andamento.');
+    const trimmed = reason.trim();
+    if (!trimmed)
+      throw DomainError.validation([
+        { path: 'reason', message: 'Informe o motivo da reabertura.' },
+      ]);
+    this.state = {
+      ...this.state,
+      status: 'in_progress',
+      finishedAt: null,
+      completedWithPending: false,
+      closingNote: '',
+      abortReason: null,
+    };
+    this.record('reopened', null, trimmed, now);
+  }
+
+  /** Manda para a lixeira. Nada é apagado: dá para restaurar e o histórico continua. */
+  softDelete(now: Date): void {
+    this.assertNotDeleted();
+    this.state = { ...this.state, deletedAt: now, deletedBy: this.actorId };
+    this.record('deleted', null, null, now);
+  }
+
+  undelete(now: Date): void {
+    if (!this.isDeleted) throw DomainError.rule('Este atendimento não está na lixeira.');
+    this.state = { ...this.state, deletedAt: null, deletedBy: null };
+    this.record('restored', null, null, now);
+  }
+
   /* ----------------------------- internos ----------------------------- */
 
   private editableItem(itemId: string, kinds: ReadonlyArray<ChecklistItem['kind']>): ChecklistItem {
@@ -334,11 +392,17 @@ export class ExecutionLog {
     const seq = (this.state.events.at(-1)?.seq ?? 0) + 1;
     this.state = {
       ...this.state,
-      events: [...this.state.events, { seq, type, itemId, detail, at }],
+      events: [...this.state.events, { seq, type, itemId, detail, at, actorId: this.actorId }],
     };
   }
 
+  private assertNotDeleted(): void {
+    if (this.isDeleted)
+      throw DomainError.rule('Este atendimento está na lixeira. Restaure antes de alterar.');
+  }
+
   private assertInProgress(): void {
+    this.assertNotDeleted();
     if (this.state.status !== 'in_progress') {
       throw DomainError.rule('Este atendimento já foi finalizado e não pode mais ser alterado.');
     }

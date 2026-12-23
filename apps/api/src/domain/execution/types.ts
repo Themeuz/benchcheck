@@ -47,7 +47,10 @@ export type ExecutionEventType =
   | 'evidence_added'
   | 'evidence_removed'
   | 'completed'
-  | 'aborted';
+  | 'aborted'
+  | 'reopened'
+  | 'deleted'
+  | 'restored';
 
 /** Trilha de auditoria: apenas acrescentada, nunca alterada. */
 export interface ExecutionEvent {
@@ -56,6 +59,8 @@ export interface ExecutionEvent {
   readonly itemId: string | null;
   readonly detail: string | null;
   readonly at: Date;
+  /** Conta que fez a ação; null no modo local sem contas e nos atendimentos antigos. */
+  readonly actorId: string | null;
 }
 
 export interface ItemView {

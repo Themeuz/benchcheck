@@ -192,3 +192,68 @@ describe('ExecutionLog — progresso e conclusão', () => {
     ).toThrow(/publicado/);
   });
 });
+
+describe('ExecutionLog — autor, reabertura e lixeira', () => {
+  const later = new Date('2026-01-01T11:00:00Z');
+  const startAs = (createdBy: string | null) =>
+    ExecutionLog.start({
+      id: 'e2',
+      snapshot: snapshotOf(windowsContent()),
+      asset: { hostname: 'NB-002', assetTag: null, serialNumber: null, model: null },
+      technician: 'Ana',
+      createdBy,
+      now,
+    });
+
+  it('guarda quem abriu e quem fez cada ação', () => {
+    const log = startAs('u-ana');
+    expect(log.snapshotState.createdBy).toBe('u-ana');
+    log.actingAs('u-bia').abort('Máquina trocada', later);
+    expect(log.snapshotState.events.map((e) => [e.type, e.actorId])).toEqual([
+      ['started', 'u-ana'],
+      ['aborted', 'u-bia'],
+    ]);
+    // Modo local, sem contas: autor vazio.
+    expect(startAs(null).snapshotState.events[0]!.actorId).toBeNull();
+  });
+
+  it('reabre concluído ou cancelado com motivo, e volta a aceitar alterações', () => {
+    const log = startAs('u-ana');
+    expect(() => log.reopen('corrigir', later)).toThrow(/já está em andamento/);
+
+    log.abort('Engano', later);
+    expect(() => log.reopen('  ', later)).toThrow(/motivo da reabertura/);
+    log.actingAs('u-pleno').reopen('Cancelado por engano', later);
+
+    const s = log.snapshotState;
+    expect(s.status).toBe('in_progress');
+    expect(s.finishedAt).toBeNull();
+    expect(s.abortReason).toBeNull();
+    expect(s.events.at(-1)).toMatchObject({
+      type: 'reopened',
+      detail: 'Cancelado por engano',
+      actorId: 'u-pleno',
+    });
+    // O cancelamento anterior continua na trilha.
+    expect(s.events.map((e) => e.type)).toEqual(['started', 'aborted', 'reopened']);
+    log.addNote('n1', 'Retomado', null, later);
+  });
+
+  it('lixeira: some das alterações até restaurar, sem apagar nada', () => {
+    const log = startAs('u-ana');
+    log.actingAs('u-pleno').softDelete(later);
+    expect(log.isDeleted).toBe(true);
+    expect(log.snapshotState.deletedBy).toBe('u-pleno');
+    expect(() => log.softDelete(later)).toThrow(/lixeira/);
+    expect(() => log.addNote('n1', 'x', null, later)).toThrow(/lixeira/);
+    expect(() => log.abort('x', later)).toThrow(/lixeira/);
+    expect(() => log.reopen('x', later)).toThrow(/lixeira/);
+
+    log.undelete(later);
+    expect(log.isDeleted).toBe(false);
+    expect(log.snapshotState.deletedBy).toBeNull();
+    expect(() => log.undelete(later)).toThrow(/não está na lixeira/);
+    expect(log.snapshotState.events.map((e) => e.type)).toEqual(['started', 'deleted', 'restored']);
+    log.addNote('n2', 'De volta', null, later);
+  });
+});
