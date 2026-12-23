@@ -14,6 +14,33 @@ export const defaultSecurity: SecurityOptions = {
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+/**
+ * CSP do frontend servido em produção. Scripts só do próprio site (sem inline);
+ * estilos inline liberados porque o React usa o atributo style em gráficos e barras.
+ */
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'content-security-policy': CONTENT_SECURITY_POLICY,
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-resource-policy': 'same-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+};
+
 /** Tira a porta de "host:porta" e de "[::1]:porta". */
 export function hostnameOf(hostHeader: string | undefined): string | null {
   if (!hostHeader) return null;
@@ -56,5 +83,12 @@ export async function registerSecurity(app: FastifyInstance, options: SecurityOp
       if (req.headers['sec-fetch-site'] === 'cross-site')
         return forbidden(reply, 'Origem não autorizada.');
     }
+  });
+
+  // 2. Cabeçalhos de segurança em toda resposta; a API nunca vai para cache.
+  app.addHook('onSend', async (req, reply, payload) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) reply.header(name, value);
+    if (req.url.startsWith('/api/')) reply.header('cache-control', 'no-store');
+    return payload;
   });
 }
