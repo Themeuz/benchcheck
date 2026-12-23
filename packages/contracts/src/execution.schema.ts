@@ -17,7 +17,7 @@ const optionalText = (max: number) =>
     .optional()
     .transform((v) => (v ? v : null));
 
-export const assetSchema = z.object({
+export const assetSchema = z.strictObject({
   hostname: z.string().trim().min(1, 'Informe o hostname.').max(64),
   assetTag: optionalText(64),
   serialNumber: optionalText(64),
@@ -25,39 +25,42 @@ export const assetSchema = z.object({
 });
 export type AssetInput = z.input<typeof assetSchema>;
 
-export const startExecutionSchema = z.object({
+export const startExecutionSchema = z.strictObject({
   profileId: idSchema,
   asset: assetSchema,
 });
 export type StartExecutionInput = z.input<typeof startExecutionSchema>;
 
 export const updateExecutionItemSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('check'), checked: z.boolean() }),
-  z.object({ action: z.literal('answer'), optionId: idSchema.nullable() }),
-  z.object({ action: z.literal('input'), value: z.string().max(2000).nullable() }),
-  z.object({ action: z.literal('notApplicable'), reason: z.string().trim().max(500).nullable() }),
+  z.strictObject({ action: z.literal('check'), checked: z.boolean() }),
+  z.strictObject({ action: z.literal('answer'), optionId: idSchema.nullable() }),
+  z.strictObject({ action: z.literal('input'), value: z.string().max(2000).nullable() }),
+  z.strictObject({
+    action: z.literal('notApplicable'),
+    reason: z.string().trim().max(500).nullable(),
+  }),
 ]);
 export type UpdateExecutionItemInput = z.infer<typeof updateExecutionItemSchema>;
 
-export const addNoteSchema = z.object({
+export const addNoteSchema = z.strictObject({
   text: z.string().trim().min(1).max(4000),
   itemId: idSchema.nullable().default(null),
 });
 export type AddNoteInput = z.input<typeof addNoteSchema>;
 
-export const completeExecutionSchema = z.object({
+export const completeExecutionSchema = z.strictObject({
   /** Necessário quando há itens não críticos pendentes. */
   acknowledgePending: z.boolean().default(false),
   closingNote: z.string().trim().max(4000).default(''),
 });
 export type CompleteExecutionInput = z.input<typeof completeExecutionSchema>;
 
-export const abortExecutionSchema = z.object({
+export const abortExecutionSchema = z.strictObject({
   reason: z.string().trim().min(1).max(1000),
 });
 export type AbortExecutionInput = z.input<typeof abortExecutionSchema>;
 
-export const listExecutionsQuerySchema = z.object({
+export const listExecutionsQuerySchema = z.strictObject({
   profileId: idSchema.optional(),
   status: z.enum(['in_progress', 'completed', 'aborted']).optional(),
   search: z.string().trim().max(100).optional(),
