@@ -2,12 +2,14 @@ import { profileDocumentSchema, type SecretValueDto } from '@benchcheck/contract
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Container } from '../../../container';
+import { routeId } from '../params';
+import { SENSITIVE_RATE_LIMIT } from '../security';
 import { toProfileDto, toProfileSummaryDto } from '../mappers';
 
-const idParams = z.object({ id: z.string().min(1) });
-const secretParams = idParams.extend({ key: z.string().min(1) });
-const listQuery = z.object({ includeArchived: z.enum(['true', 'false']).optional() });
-const archiveBody = z.object({ archived: z.boolean() });
+const idParams = z.strictObject({ id: routeId });
+const secretParams = idParams.extend({ key: routeId });
+const listQuery = z.strictObject({ includeArchived: z.enum(['true', 'false']).optional() });
+const archiveBody = z.strictObject({ archived: z.boolean() });
 
 const slug = (name: string) =>
   name
@@ -63,10 +65,14 @@ export function profileRoutes(app: FastifyInstance, c: Container) {
     return toProfileDto(await c.profiles.setArchived.execute(id, archived));
   });
 
-  app.get('/api/profiles/:id/secrets/:key', async (req): Promise<SecretValueDto> => {
-    const { id, key } = secretParams.parse(req.params);
-    return { key, value: await c.profiles.revealSecret.execute(id, key) };
-  });
+  app.get(
+    '/api/profiles/:id/secrets/:key',
+    { config: { rateLimit: SENSITIVE_RATE_LIMIT } },
+    async (req): Promise<SecretValueDto> => {
+      const { id, key } = secretParams.parse(req.params);
+      return { key, value: await c.profiles.revealSecret.execute(id, key) };
+    },
+  );
 
   app.get('/api/profiles/:id/export', async (req, reply) => {
     const { id } = idParams.parse(req.params);
@@ -77,10 +83,14 @@ export function profileRoutes(app: FastifyInstance, c: Container) {
       .send(c.yaml.serialize(content));
   });
 
-  app.post('/api/profiles/import', async (req, reply) => {
-    const { yaml } = z.object({ yaml: z.string().min(1).max(1_000_000) }).parse(req.body);
-    const doc = profileDocumentSchema.parse(c.yaml.parse(yaml));
-    const profile = await c.profiles.create.execute(doc);
-    return reply.status(201).send(toProfileDto(profile));
-  });
+  app.post(
+    '/api/profiles/import',
+    { config: { rateLimit: SENSITIVE_RATE_LIMIT } },
+    async (req, reply) => {
+      const { yaml } = z.strictObject({ yaml: z.string().min(1).max(1_000_000) }).parse(req.body);
+      const doc = profileDocumentSchema.parse(c.yaml.parse(yaml));
+      const profile = await c.profiles.create.execute(doc);
+      return reply.status(201).send(toProfileDto(profile));
+    },
+  );
 }

@@ -12,12 +12,14 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Container } from '../../../container';
+import { routeId } from '../params';
+import { SENSITIVE_RATE_LIMIT } from '../security';
 import { toExecutionDto, toExecutionSummaryDto } from '../mappers';
 
-const idParams = z.object({ id: z.string().min(1) });
-const itemParams = idParams.extend({ itemId: z.string().min(1) });
-const secretParams = idParams.extend({ key: z.string().min(1) });
-const evidenceParams = idParams.extend({ evidenceId: z.string().min(1) });
+const idParams = z.strictObject({ id: routeId });
+const itemParams = idParams.extend({ itemId: routeId });
+const secretParams = idParams.extend({ key: routeId });
+const evidenceParams = idParams.extend({ evidenceId: routeId });
 const evidenceUploadParams = itemParams.extend({
   fileName: z.string().trim().min(1).max(255),
 });
@@ -83,42 +85,46 @@ export function executionRoutes(app: FastifyInstance, c: Container) {
       .send(toExecutionDto(await c.executions.addNote.execute(id, text, itemId)));
   });
 
-  app.post('/api/executions/:id/items/:itemId/evidence', async (req, reply) => {
-    const { id, itemId, fileName } = evidenceUploadParams.parse({
-      ...(req.params as Record<string, unknown>),
-      ...(req.query as Record<string, unknown>),
-    });
-    const contentType = req.headers['content-type']?.split(';', 1)[0]?.toLowerCase();
-    if (!contentType || !isEvidenceMimeType(contentType)) {
-      return reply.status(400).send({
-        error: { code: 'VALIDATION', message: 'Envie uma imagem JPEG, PNG ou WebP.' },
+  app.post(
+    '/api/executions/:id/items/:itemId/evidence',
+    { config: { rateLimit: SENSITIVE_RATE_LIMIT } },
+    async (req, reply) => {
+      const { id, itemId, fileName } = evidenceUploadParams.parse({
+        ...(req.params as Record<string, unknown>),
+        ...(req.query as Record<string, unknown>),
       });
-    }
-    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-      return reply.status(400).send({
-        error: { code: 'VALIDATION', message: 'O arquivo de evidência está vazio ou inválido.' },
+      const contentType = req.headers['content-type']?.split(';', 1)[0]?.toLowerCase();
+      if (!contentType || !isEvidenceMimeType(contentType)) {
+        return reply.status(400).send({
+          error: { code: 'VALIDATION', message: 'Envie uma imagem JPEG, PNG ou WebP.' },
+        });
+      }
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        return reply.status(400).send({
+          error: { code: 'VALIDATION', message: 'O arquivo de evidência está vazio ou inválido.' },
+        });
+      }
+      if (req.body.length > MAX_EVIDENCE_FILE_SIZE) {
+        return reply.status(413).send({
+          error: { code: 'VALIDATION', message: 'A imagem deve ter no máximo 10 MB.' },
+        });
+      }
+      if (!isSupportedImage(req.body, contentType)) {
+        return reply.status(400).send({
+          error: {
+            code: 'VALIDATION',
+            message: 'O conteúdo do arquivo não corresponde ao formato informado.',
+          },
+        });
+      }
+      const execution = await c.executions.addEvidence.execute(id, itemId, {
+        fileName: safeFileName(fileName),
+        contentType,
+        data: req.body,
       });
-    }
-    if (req.body.length > MAX_EVIDENCE_FILE_SIZE) {
-      return reply.status(413).send({
-        error: { code: 'VALIDATION', message: 'A imagem deve ter no máximo 10 MB.' },
-      });
-    }
-    if (!isSupportedImage(req.body, contentType)) {
-      return reply.status(400).send({
-        error: {
-          code: 'VALIDATION',
-          message: 'O conteúdo do arquivo não corresponde ao formato informado.',
-        },
-      });
-    }
-    const execution = await c.executions.addEvidence.execute(id, itemId, {
-      fileName: safeFileName(fileName),
-      contentType,
-      data: req.body,
-    });
-    return reply.status(201).send(toExecutionDto(execution));
-  });
+      return reply.status(201).send(toExecutionDto(execution));
+    },
+  );
 
   app.delete('/api/executions/:id/evidence/:evidenceId', async (req) => {
     const { id, evidenceId } = evidenceParams.parse(req.params);
@@ -149,10 +155,14 @@ export function executionRoutes(app: FastifyInstance, c: Container) {
     return toExecutionDto(await c.executions.abort.execute(id, reason));
   });
 
-  app.get('/api/executions/:id/secrets/:key', async (req): Promise<SecretValueDto> => {
-    const { id, key } = secretParams.parse(req.params);
-    return { key, value: await c.executions.revealSecret.execute(id, key) };
-  });
+  app.get(
+    '/api/executions/:id/secrets/:key',
+    { config: { rateLimit: SENSITIVE_RATE_LIMIT } },
+    async (req): Promise<SecretValueDto> => {
+      const { id, key } = secretParams.parse(req.params);
+      return { key, value: await c.executions.revealSecret.execute(id, key) };
+    },
+  );
 
   app.get('/api/executions/:id/report.md', async (req, reply) => {
     const { id } = idParams.parse(req.params);
