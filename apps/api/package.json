@@ -10,6 +10,9 @@
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx scripts/seed.ts",
     "db:backup": "tsx scripts/backup.ts",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:push-remote": "tsx scripts/push-remote.ts",
+    "build:vercel": "tsx scripts/build-vercel.ts",
     "user:create-admin": "tsx scripts/create-admin.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
@@ -20,6 +23,7 @@
     "@fastify/rate-limit": "11.3.1",
     "@fastify/static": "11.0.0",
     "@libsql/client": "0.18.0",
+    "@vercel/blob": "3.0.1",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
     "yaml": "2.9.1",
@@ -28,6 +32,7 @@
   "devDependencies": {
     "@types/node": "22.20.5",
     "drizzle-kit": "0.31.11",
+    "esbuild": "0.28.2",
     "tsx": "4.23.15",
     "vitest": "4.1.12"
   }
