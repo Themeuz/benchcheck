@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/node_modules/**',
       'apps/api/drizzle/**',
       'data/**',
+      // Saída do build do Vercel (gerada pelo `pnpm build:vercel`).
+      '.vercel/**',
       '.history/**',
       // Arquivos gerados por extensões do editor (fora do Git), não são código do projeto.
       '.github/modernize/**',
