@@ -12,3 +12,4 @@ export * from './access/Access';
 export * from './access/PasswordPolicy';
 export * from './access/TemporaryPassword';
 export * from './access/UserAccount';
+export * from './access/Session';
