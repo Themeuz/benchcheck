@@ -25,7 +25,7 @@ Antes de dizer que algo está pronto, rode `pnpm format:check && pnpm lint && pn
 Monorepo pnpm, TypeScript strict.
 
 - `packages/contracts`: schemas Zod e tipos compartilhados entre API e Web (fonte única de validação).
-- `apps/api`: Node 22+, Fastify 5, Drizzle ORM + better-sqlite3, YAML, Vitest.
+- `apps/api`: Node 22+, Fastify 5, Drizzle ORM + libSQL (`@libsql/client`: arquivo local ou Turso), YAML, Vitest.
 - `apps/web`: React 19, Vite 7, Tailwind 4, TanStack Query 5, React Router 7.
 
 ## Arquitetura (obrigatória)
@@ -34,7 +34,7 @@ Monorepo pnpm, TypeScript strict.
 
 - `domain/`: regras puras. **Sem imports externos** (nem zod, drizzle, node:*). O ESLint bloqueia.
 - `application/`: casos de uso e `ports.ts` (interfaces). Não conhece frameworks nem infraestrutura.
-- `infrastructure/`: SQLite/Drizzle, AES-GCM, YAML, relatório Markdown, config.
+- `infrastructure/`: libSQL/Drizzle, AES-GCM, YAML, relatório Markdown, config. Toda gravação passa pela `WriteQueue` (ver `docs/adr/0004-libsql-turso.md`).
 - `presentation/http/`: rotas Fastify. Valida com os schemas de `@benchcheck/contracts`, chama o caso de uso e mapeia domínio para DTO em `mappers.ts`.
 - `container.ts`: composition root (injeção de dependências manual).
 
@@ -73,7 +73,7 @@ Monorepo pnpm, TypeScript strict.
 
 ## Status (dez/2026)
 
-v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). Consulta de comandos PowerShell e CMD na barra lateral (`features/commands/catalog.ts`; o site só mostra e copia, nunca executa; "Script NNN" nos comentários indica o .ps1 de origem). 118 testes passando. Login em andamento: passo 1 (domínio de cargos, senha e contas) pronto. Página 404 própria, CTAs e links internos entre perfil e atendimentos (`?profileId=`). O visual anterior está na tag Git `layout-original`. CI em `.github/workflows/ci.yml`.
+v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). Consulta de comandos PowerShell e CMD na barra lateral (`features/commands/catalog.ts`; o site só mostra e copia, nunca executa; "Script NNN" nos comentários indica o .ps1 de origem). 125 testes passando. Login em andamento: passo 1 (domínio de cargos, senha e contas) e passo 2 (driver libSQL, pronto para o Turso) prontos. Página 404 própria, CTAs e links internos entre perfil e atendimentos (`?profileId=`). O visual anterior está na tag Git `layout-original`. CI em `.github/workflows/ci.yml`.
 
 ## Próximos passos sugeridos
 
