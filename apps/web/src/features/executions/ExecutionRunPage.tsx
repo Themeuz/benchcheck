@@ -4,11 +4,12 @@ import type {
   UpdateExecutionItemInput,
 } from '@benchcheck/contracts';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { errorMessage } from '../../shared/lib/api';
 import { formatDateTime, formatRelative, plural } from '../../shared/lib/format';
 import { renderPlain } from '../../shared/lib/richText';
 import { Button, LinkButton } from '../../shared/ui/Button';
+import { Breadcrumbs } from '../../shared/ui/Breadcrumbs';
 import { Badge, ErrorNotice, PageLoader } from '../../shared/ui/Feedback';
 import { Group } from '../../shared/ui/Group';
 import { Icon } from '../../shared/ui/Icon';
@@ -98,9 +99,27 @@ function Run({ execution }: { execution: ExecutionDto }) {
       {/* --------------------------- checklist --------------------------- */}
       <div className="min-w-0 space-y-8 lg:order-1">
         <header>
-          <p className="text-[14px] font-medium text-ink-2">
-            {execution.profileName}{' '}
+          <Breadcrumbs
+            items={[
+              { label: 'Atendimentos', to: '/executions' },
+              { label: execution.asset.hostname },
+            ]}
+          />
+          <p className="mt-3 text-[14px] font-medium text-ink-2">
+            <Link
+              to={`/profiles/${execution.profileId}`}
+              className="hover:text-action hover:underline"
+            >
+              {execution.profileName}
+            </Link>{' '}
             <span className="text-ink-3">versão {execution.profileVersion}</span>
+            <span className="text-ink-3"> · </span>
+            <Link
+              to={`/executions?profileId=${execution.profileId}`}
+              className="font-normal text-action hover:underline"
+            >
+              Outros atendimentos desta empresa
+            </Link>
           </p>
           <h1 className="title-large mt-0.5 break-all">{execution.asset.hostname}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
