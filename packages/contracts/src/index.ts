@@ -13,6 +13,7 @@ export interface ApiErrorDto {
       | 'CONFLICT'
       | 'RULE_VIOLATION'
       | 'FORBIDDEN'
+      | 'UNAUTHENTICATED'
       | 'RATE_LIMITED'
       | 'INTERNAL';
     message: string;

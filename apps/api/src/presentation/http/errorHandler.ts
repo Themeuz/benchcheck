@@ -9,6 +9,7 @@ const STATUS: Record<DomainError['code'], number> = {
   CONFLICT: 409,
   RULE_VIOLATION: 422,
   FORBIDDEN: 403,
+  UNAUTHENTICATED: 401,
 };
 
 /** Traduz erros de domínio/validação para respostas HTTP padronizadas. */

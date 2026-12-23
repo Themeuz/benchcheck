@@ -1,5 +1,5 @@
 export type DomainErrorCode =
-  'VALIDATION' | 'NOT_FOUND' | 'CONFLICT' | 'RULE_VIOLATION' | 'FORBIDDEN';
+  'VALIDATION' | 'NOT_FOUND' | 'CONFLICT' | 'RULE_VIOLATION' | 'FORBIDDEN' | 'UNAUTHENTICATED';
 
 export interface ValidationIssue {
   path: string;
@@ -37,6 +37,11 @@ export class DomainError extends Error {
 
   static conflict(message: string): DomainError {
     return new DomainError('CONFLICT', message);
+  }
+
+  /** Sem sessão válida, ou login recusado. A mensagem nunca diz se o e-mail existe. */
+  static unauthenticated(message = 'Entre com seu e-mail e senha para continuar.'): DomainError {
+    return new DomainError('UNAUTHENTICATED', message);
   }
 
   static forbidden(message = 'Seu cargo não permite esta ação.'): DomainError {
