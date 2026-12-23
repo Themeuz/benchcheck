@@ -103,13 +103,17 @@ describe('Painel', () => {
 });
 
 describe('Sessão', () => {
-  it('sem login, o técnico do .env é administrador com todas as permissões', async () => {
+  it('modo local sem contas: o técnico do .env é administrador com todas as permissões', async () => {
     const res = await t.app.inject({ method: 'GET', url: '/api/me' });
     expect(res.statusCode).toBe(200);
     expect(res.json<CurrentUserDto>()).toEqual({
+      id: null,
       name: 'Técnico Teste',
+      email: null,
       role: 'admin',
       permissions: permissionSchema.options,
+      mustChangePassword: false,
+      mode: 'local',
     });
   });
 });

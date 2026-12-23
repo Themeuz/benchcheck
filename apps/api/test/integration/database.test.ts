@@ -15,6 +15,16 @@ import { checklistItems, profileVariables } from '../../src/infrastructure/persi
 import { WriteQueue } from '../../src/infrastructure/persistence/WriteQueue';
 import { systemClock, uuidGenerator } from '../../src/infrastructure/system';
 import { sampleDocument } from './helpers';
+import type { Actor } from '../../src/application/auth/Actor';
+
+const LOCAL_ACTOR: Actor = {
+  id: null,
+  name: 'Técnico Teste',
+  email: null,
+  role: 'admin',
+  mustChangePassword: false,
+  mode: 'local',
+};
 
 /** Primeiro valor da primeira linha de uma consulta. */
 async function scalar(db: AppDatabase, query: SQL): Promise<unknown> {
@@ -68,12 +78,16 @@ describe('banco libSQL em arquivo', () => {
     ]);
     const started = await Promise.all(
       created.map((p, i) =>
-        c.executions.start.execute(p.id, {
-          hostname: `PC-${i}`,
-          assetTag: null,
-          serialNumber: null,
-          model: null,
-        }),
+        c.executions.start.execute(
+          p.id,
+          {
+            hostname: `PC-${i}`,
+            assetTag: null,
+            serialNumber: null,
+            model: null,
+          },
+          LOCAL_ACTOR,
+        ),
       ),
     );
     expect(started).toHaveLength(15);
