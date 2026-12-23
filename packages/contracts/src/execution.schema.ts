@@ -60,10 +60,17 @@ export const abortExecutionSchema = z.strictObject({
 });
 export type AbortExecutionInput = z.input<typeof abortExecutionSchema>;
 
+export const reopenExecutionSchema = z.strictObject({
+  reason: z.string().trim().min(1, 'Informe o motivo da reabertura.').max(1000),
+});
+export type ReopenExecutionInput = z.input<typeof reopenExecutionSchema>;
+
 export const listExecutionsQuerySchema = z.strictObject({
   profileId: idSchema.optional(),
   status: z.enum(['in_progress', 'completed', 'aborted']).optional(),
   search: z.string().trim().max(100).optional(),
+  /** "true" lista a lixeira (só Técnico Pleno e Administrador). */
+  deleted: z.enum(['true', 'false']).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 export type ListExecutionsQuery = z.input<typeof listExecutionsQuerySchema>;
@@ -141,6 +148,8 @@ export interface ExecutionSummaryDto {
   percent: number;
   startedAt: string;
   finishedAt: string | null;
+  /** Preenchido quando o atendimento está na lixeira. */
+  deletedAt: string | null;
 }
 
 export interface ExecutionDto extends ExecutionSummaryDto {
