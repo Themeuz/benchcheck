@@ -33,4 +33,11 @@ export const navItems: NavItem[] = [
     permission: 'profiles:manage',
     match: (p) => p.startsWith('/profiles'),
   },
+  {
+    to: '/users',
+    label: 'Usuários',
+    icon: 'user',
+    permission: 'users:manage',
+    match: (p) => p.startsWith('/users'),
+  },
 ];
