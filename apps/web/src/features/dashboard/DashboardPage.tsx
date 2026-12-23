@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { errorMessage } from '../../shared/lib/api';
 import { cn, formatDuration, formatRelative, formatTime, parseDay } from '../../shared/lib/format';
 import { LinkButton } from '../../shared/ui/Button';
+import { CtaBand } from '../../shared/ui/CtaBand';
 import { ErrorNotice, PageLoader } from '../../shared/ui/Feedback';
 import { Group, LinkRow } from '../../shared/ui/Group';
 import { Icon } from '../../shared/ui/Icon';
@@ -32,12 +33,16 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header className="flex items-end justify-between gap-3">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="title-large">Painel</h1>
-          <p className="mt-1 text-ink-2">Últimos {d.windowDays} dias</p>
+          <p className="mt-1 text-ink-2">
+            Últimos {d.windowDays} dias, atualizado às {formatTime(d.generatedAt)}
+          </p>
         </div>
-        <p className="footnote">Atualizado às {formatTime(d.generatedAt)}</p>
+        <LinkButton to="/executions/new" variant="primary" icon="plus">
+          Iniciar atendimento
+        </LinkButton>
       </header>
 
       <Card className="overflow-hidden">
@@ -120,6 +125,23 @@ export function DashboardPage() {
           O gráfico por dia aparece depois do primeiro atendimento concluído ou cancelado.
         </p>
       )}
+
+      <CtaBand
+        title="Próxima máquina na bancada?"
+        description="Escolha a empresa, informe o hostname e o checklist dela abre pronto para conferir."
+        actions={
+          <>
+            <LinkButton to="/executions/new" variant="primary" icon="plus">
+              Iniciar atendimento
+            </LinkButton>
+            <LinkButton to="/executions">Ver histórico</LinkButton>
+          </>
+        }
+        links={[
+          { label: 'Perfis das empresas', to: '/profiles' },
+          { label: 'Comandos PowerShell e CMD', to: '/commands' },
+        ]}
+      />
     </div>
   );
 }
