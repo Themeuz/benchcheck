@@ -7,11 +7,16 @@ import { errorHandler } from './errorHandler';
 import { dashboardRoutes } from './routes/dashboard.routes';
 import { executionRoutes } from './routes/executions.routes';
 import { profileRoutes } from './routes/profiles.routes';
+import { defaultSecurity, registerSecurity, type SecurityOptions } from './security';
 
 export interface BuildAppOptions {
   logger?: boolean;
   /** Em produção, a API também serve o frontend compilado (um único processo/porta). */
   webDistPath?: string;
+  /** Hosts aceitos e limites; o padrão serve para uso local. */
+  security?: Partial<SecurityOptions>;
+  /** Confia no X-Forwarded-For (só atrás de proxy conhecido, como o Vercel). */
+  trustProxy?: boolean;
 }
 
 export async function buildApp(
@@ -21,6 +26,7 @@ export async function buildApp(
   const app = Fastify({
     logger: options.logger ? { level: 'info', transport: undefined } : false,
     bodyLimit: 2 * 1024 * 1024,
+    trustProxy: options.trustProxy ?? false,
   });
 
   app.addContentTypeParser(
@@ -30,6 +36,7 @@ export async function buildApp(
   );
 
   app.setErrorHandler(errorHandler);
+  await registerSecurity(app, { ...defaultSecurity, ...options.security });
 
   app.get('/api/health', async () => ({ status: 'ok' }));
   profileRoutes(app, container);
