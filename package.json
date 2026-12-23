@@ -16,6 +16,7 @@
     "db:generate": "pnpm --filter @benchcheck/api db:generate",
     "db:seed": "pnpm --filter @benchcheck/api db:seed",
     "db:backup": "pnpm --filter @benchcheck/api db:backup",
+    "user:create-admin": "pnpm --filter @benchcheck/api user:create-admin",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
