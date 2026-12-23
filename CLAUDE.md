@@ -16,6 +16,7 @@ pnpm test             # Vitest: domínio (unit) + API (integração com SQLite e
 pnpm typecheck; pnpm lint; pnpm format:check
 pnpm check:secrets    # procura segredos nos arquivos, no histórico do Git e no build do front
 pnpm db:generate      # gerar migration após alterar apps/api/src/infrastructure/persistence/schema.ts
+pnpm user:create-admin  # cria o primeiro administrador; pede a senha no terminal, sem eco (exige ALLOWED_EMAIL_DOMAINS)
 ```
 
 Antes de dizer que algo está pronto, rode `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm check:secrets`.
@@ -73,7 +74,7 @@ Monorepo pnpm, TypeScript strict.
 
 ## Status (dez/2026)
 
-v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). Consulta de comandos PowerShell e CMD na barra lateral (`features/commands/catalog.ts`; o site só mostra e copia, nunca executa; "Script NNN" nos comentários indica o .ps1 de origem). 125 testes passando. Login em andamento: passo 1 (domínio de cargos, senha e contas) e passo 2 (driver libSQL, pronto para o Turso) prontos. Página 404 própria, CTAs e links internos entre perfil e atendimentos (`?profileId=`). O visual anterior está na tag Git `layout-original`. CI em `.github/workflows/ci.yml`.
+v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). Consulta de comandos PowerShell e CMD na barra lateral (`features/commands/catalog.ts`; o site só mostra e copia, nunca executa; "Script NNN" nos comentários indica o .ps1 de origem). 141 testes passando. Login em andamento: passo 1 (domínio de cargos, senha e contas), passo 2 (driver libSQL, pronto para o Turso) e passo 3 (tabelas `users`, `sessions` e `audit_log`, esta só de inserção por gatilho; autor e exclusão reversível nos atendimentos; senha com scrypt; `pnpm user:create-admin`) prontos. Página 404 própria, CTAs e links internos entre perfil e atendimentos (`?profileId=`). O visual anterior está na tag Git `layout-original`. CI em `.github/workflows/ci.yml`.
 
 ## Próximos passos sugeridos
 
