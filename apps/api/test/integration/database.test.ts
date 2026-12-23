@@ -42,6 +42,7 @@ async function fileContainer() {
     clock: systemClock,
     ids: uuidGenerator,
     settings: { technicianName: 'Técnico Teste' },
+    auth: { allowedEmailDomains: ['hinfoluz.com.br'] },
   });
   return { c, db: handle.db, path: join(dir, 'sub', 'bench.db') };
 }

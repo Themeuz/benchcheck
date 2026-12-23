@@ -1,13 +1,23 @@
 import { GetDashboard } from './application/dashboard/DashboardUseCases';
 import * as Exec from './application/executions/ExecutionUseCases';
 import * as Prof from './application/profiles/ProfileUseCases';
-import type { AppSettings, Clock, IdGenerator } from './application/ports';
+import type {
+  AppSettings,
+  AuthSettings,
+  Clock,
+  IdGenerator,
+  PasswordHasher,
+} from './application/ports';
 import { GetCurrentUser } from './application/session/SessionUseCases';
+import { CreateFirstAdmin } from './application/users/CreateFirstAdmin';
 import type { SecretCipher } from './infrastructure/crypto/AesGcmSecretCipher';
+import { ScryptPasswordHasher } from './infrastructure/crypto/ScryptPasswordHasher';
 import { YamlProfileSerializer } from './infrastructure/io/YamlProfileSerializer';
 import type { AppDatabase } from './infrastructure/persistence/database';
 import { DrizzleExecutionRepository } from './infrastructure/persistence/repositories/DrizzleExecutionRepository';
+import { DrizzleAuditLog } from './infrastructure/persistence/repositories/DrizzleAuditLog';
 import { DrizzleProfileRepository } from './infrastructure/persistence/repositories/DrizzleProfileRepository';
+import { DrizzleUserRepository } from './infrastructure/persistence/repositories/DrizzleUserRepository';
 import { SnapshotCodec } from './infrastructure/persistence/SnapshotCodec';
 import type { WriteQueue } from './infrastructure/persistence/WriteQueue';
 import { MarkdownReportRenderer } from './infrastructure/reports/MarkdownReportRenderer';
@@ -19,14 +29,28 @@ export interface ContainerDeps {
   clock: Clock;
   ids: IdGenerator;
   settings: AppSettings;
+  auth: AuthSettings;
+  /** Troque por parâmetros mais leves só nos testes. */
+  hasher?: PasswordHasher;
 }
 
 /** Composition root: liga portas às implementações concretas (injeção manual de dependências). */
-export function createContainer({ db, writes, cipher, clock, ids, settings }: ContainerDeps) {
+export function createContainer({
+  db,
+  writes,
+  cipher,
+  clock,
+  ids,
+  settings,
+  auth,
+  hasher = new ScryptPasswordHasher(),
+}: ContainerDeps) {
   const codec = new SnapshotCodec(cipher);
   const profiles = new DrizzleProfileRepository(db, codec, writes);
   const executions = new DrizzleExecutionRepository(db, codec, writes);
   const reports = new MarkdownReportRenderer();
+  const users = new DrizzleUserRepository(db, writes);
+  const audit = new DrizzleAuditLog(db, writes);
   const deps = { profiles, executions, clock, ids, settings, reports };
 
   return {
@@ -59,6 +83,9 @@ export function createContainer({ db, writes, cipher, clock, ids, settings }: Co
     },
     dashboard: { get: new GetDashboard(deps) },
     session: { currentUser: new GetCurrentUser(deps) },
+    users: {
+      createFirstAdmin: new CreateFirstAdmin({ users, hasher, audit, clock, ids, auth }),
+    },
   };
 }
 

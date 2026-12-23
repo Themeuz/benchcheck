@@ -275,6 +275,7 @@ const c = createContainer({
   clock: systemClock,
   ids: uuidGenerator,
   settings: { technicianName: config.technicianName },
+  auth: { allowedEmailDomains: config.allowedEmailDomains },
 });
 
 const existing = new Set((await c.profiles.list.execute(true)).map((p) => p.content.name));

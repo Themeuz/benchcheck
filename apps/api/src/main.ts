@@ -19,6 +19,7 @@ async function main() {
     clock: systemClock,
     ids: uuidGenerator,
     settings: { technicianName: config.technicianName },
+    auth: { allowedEmailDomains: config.allowedEmailDomains },
   });
 
   const app = await buildApp(container, {

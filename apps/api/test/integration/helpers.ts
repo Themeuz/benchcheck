@@ -3,12 +3,25 @@ import type { FastifyInstance } from 'fastify';
 import { createContainer } from '../../src/container';
 import { AesGcmSecretCipher } from '../../src/infrastructure/crypto/AesGcmSecretCipher';
 import { openDatabase, type AppDatabase } from '../../src/infrastructure/persistence/database';
+import type { WriteQueue } from '../../src/infrastructure/persistence/WriteQueue';
 import { uuidGenerator } from '../../src/infrastructure/system';
 import { buildApp, type BuildAppOptions } from '../../src/presentation/http/app';
+import { ScryptPasswordHasher } from '../../src/infrastructure/crypto/ScryptPasswordHasher';
+
+export const TEST_EMAIL_DOMAINS = ['hinfoluz.com.br', 'evolua.com.br'];
+/** scrypt leve só para os testes rodarem rápido; produção usa o padrão. */
+export const fastHasher = new ScryptPasswordHasher({
+  N: 2 ** 10,
+  r: 8,
+  p: 1,
+  keyLength: 64,
+  saltLength: 16,
+});
 
 export interface TestApp {
   app: FastifyInstance;
   db: AppDatabase;
+  writes: WriteQueue;
   close(): Promise<void>;
 }
 
@@ -22,11 +35,14 @@ export async function createTestApp(options: BuildAppOptions = {}): Promise<Test
     clock: { now: () => new Date((tick += 1000)) },
     ids: uuidGenerator,
     settings: { technicianName: 'Técnico Teste' },
+    auth: { allowedEmailDomains: TEST_EMAIL_DOMAINS },
+    hasher: fastHasher,
   });
   const app = await buildApp(container, options);
   return {
     app,
     db,
+    writes,
     close: async () => {
       await app.close();
       close();

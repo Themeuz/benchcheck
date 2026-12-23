@@ -19,6 +19,8 @@ export interface AppConfig {
   /** Nomes aceitos no cabeçalho Host, além de localhost. */
   allowedHosts: string[];
   trustProxy: boolean;
+  /** Domínios de e-mail aceitos nas contas (ALLOWED_EMAIL_DOMAINS). */
+  allowedEmailDomains: string[];
 }
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
@@ -60,5 +62,9 @@ export function loadConfig(): AppConfig {
     isProduction: process.argv.includes('--production') || process.env.NODE_ENV === 'production',
     allowedHosts: parseAllowedHosts(process.env.ALLOWED_HOSTS),
     trustProxy: process.env.TRUST_PROXY === 'true',
+    allowedEmailDomains: (process.env.ALLOWED_EMAIL_DOMAINS ?? '')
+      .split(',')
+      .map((d) => d.trim())
+      .filter(Boolean),
   };
 }
