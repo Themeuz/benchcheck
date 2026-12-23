@@ -1,0 +1,98 @@
+# Publicar no Vercel (com Turso e Vercel Blob)
+
+Passo a passo para colocar o BenchCheck no ar. Você cria as contas e cola as chaves só nos painéis do Turso e do Vercel. Nenhuma chave vai para o Git, o chat ou o `.env` de produção.
+
+O que fica onde:
+
+| Parte                | Serviço               | Plano             |
+| -------------------- | --------------------- | ----------------- |
+| Site e API           | Vercel                | Hobby             |
+| Banco                | Turso                 | Free              |
+| Fotos das evidências | Vercel Blob (privado) | incluído no Hobby |
+
+## 1. Banco no Turso
+
+1. Entre em turso.tech com a sua conta do GitHub.
+2. Crie um banco chamado `benchcheck`. Escolha a região mais perto de São Paulo que aparecer.
+3. Copie o endereço do banco (começa com `libsql://`).
+4. Crie um token de acesso para esse banco, com leitura e escrita. Ele aparece uma vez só: deixe a página aberta até colar no Vercel (passo 3).
+
+## 2. Levar os dados atuais (opcional)
+
+Se quiser começar com os perfis e atendimentos que já estão no seu computador:
+
+```bash
+cd ~/benchcheck
+export PATH=~/.npm-global/bin:$PATH
+pnpm db:backup          # por segurança, antes de tudo
+pnpm db:push-remote     # pergunta o endereço e o token do Turso
+```
+
+O token não aparece na tela. O comando recusa se o banco do Turso já tiver dados, e pede para você digitar `ENVIAR` antes de copiar.
+
+## 3. Projeto no Vercel
+
+1. Entre em vercel.com com a sua conta do GitHub e importe o repositório `Themeuz/benchcheck`.
+2. Deixe o framework como **Other** e os comandos em branco: o `vercel.json` do repositório já diz como instalar e montar.
+3. **Antes do primeiro deploy**, em _Environment Variables_, crie estas variáveis só para o ambiente **Production**. Marque as chaves como _Sensitive_.
+
+   | Variável                | Valor                                                                 |
+   | ----------------------- | --------------------------------------------------------------------- |
+   | `MASTER_KEY`            | **a mesma do seu `.env`**; sem ela, os segredos já gravados não abrem |
+   | `DATABASE_URL`          | endereço `libsql://...` do passo 1                                    |
+   | `TURSO_AUTH_TOKEN`      | token do passo 1                                                      |
+   | `ALLOWED_EMAIL_DOMAINS` | domínios da empresa, separados por vírgula                            |
+   | `TECHNICIAN_NAME`       | opcional                                                              |
+
+   Para copiar a `MASTER_KEY`, abra o `.env` no seu computador e copie o valor direto para o Vercel.
+
+4. Em _Storage_, crie um **Blob** com acesso **Private** e conecte ao projeto (ambiente Production). Marque a opção que adiciona o token de leitura e escrita: ela cria a variável `BLOB_READ_WRITE_TOKEN`.
+5. Em _Settings → Functions_, escolha a região mais perto do banco do Turso (São Paulo é `gru1`).
+6. Faça o deploy. O build monta o site e, em produção, aplica as migrations no Turso.
+
+Se o build falhar com "Configuração incompleta no Vercel", a mensagem diz o nome da variável que falta. Crie a variável e clique em _Redeploy_.
+
+## 4. Primeiro administrador
+
+Pule este passo se você levou os dados no passo 2 e já tinha um administrador.
+
+```bash
+pnpm user:create-admin --remote
+```
+
+O comando usa o `ALLOWED_EMAIL_DOMAINS` do seu `.env` local e pergunta o endereço e o token do Turso. A senha que você escolher é digitada sem aparecer na tela.
+
+## 5. Conferir
+
+1. Abra `https://<seu-projeto>.vercel.app/api/health`. Deve aparecer `{"status":"ok"}`.
+2. Abra o site, entre com o administrador e crie as contas dos técnicos em **Usuários**.
+3. Abra um atendimento de teste, anexe uma foto, veja se ela abre e mande o atendimento para a lixeira.
+
+## Dia a dia
+
+- Cada push na `main` publica sozinho. As migrations rodam no build.
+- Backup, de preferência toda semana (o Turso gratuito só guarda um dia de histórico):
+
+  ```bash
+  pnpm db:backup --remote
+  ```
+
+  Ele pergunta o endereço e o token do Turso e, se você colar também o token do Blob, traz as fotos junto. O arquivo vai para `backups/`, que não vai para o Git.
+
+- Guarde a `MASTER_KEY` num cofre de senhas. Sem ela, o backup abre, mas os segredos não.
+
+## Limites e cuidados
+
+- **Plano Hobby:** os termos do Vercel restringem o plano a uso não comercial. Se o projeto for suspenso, passe para o Pro; o código não muda.
+- **Fotos:** até 4 MB por foto. O navegador reduz as maiores antes de enviar.
+- **Limite por IP:** com várias instâncias, ele fica mais fraco. O bloqueio de login depois de 5 erros continua valendo, porque fica no banco.
+- **Prévias:** como as variáveis ficam só em Production, os deploys de prévia (outras branches) não acessam o banco e respondem com erro. Isso é de propósito.
+
+## Problemas comuns
+
+| Sintoma                                             | Causa provável                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------- |
+| Build falha com "Configuração incompleta"           | falta uma variável; o nome está na mensagem                            |
+| "Endereço não autorizado" (403) num domínio próprio | inclua o domínio em `ALLOWED_HOSTS`                                    |
+| Os segredos dos perfis não abrem                    | a `MASTER_KEY` do Vercel é diferente da do `.env`                      |
+| Erro interno (500)                                  | veja os logs do projeto no Vercel; o motivo fica lá, nunca na resposta |
