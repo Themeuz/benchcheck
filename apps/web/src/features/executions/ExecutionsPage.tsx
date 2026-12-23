@@ -10,10 +10,12 @@ import { Segmented, TextField } from '../../shared/ui/Field';
 import { Group, LinkRow } from '../../shared/ui/Group';
 import { ProgressRing } from '../../shared/ui/ProgressRing';
 import { useProfiles } from '../profiles/api';
+import { useCan } from '../session/api';
 import { useExecutions } from './api';
 import { statusLabel, statusTone } from './status';
 
-type HistoryFilter = 'all' | Exclude<ExecutionStatus, 'in_progress'>;
+/** 'trash': lixeira, só para quem pode excluir atendimentos. */
+type HistoryFilter = 'all' | Exclude<ExecutionStatus, 'in_progress'> | 'trash';
 
 function assetLine(e: ExecutionSummaryDto) {
   return [e.asset.assetTag && `Patrimônio ${e.asset.assetTag}`, e.asset.model]
@@ -30,13 +32,19 @@ export function ExecutionsPage() {
   const profileId = params.get('profileId') ?? undefined;
 
   const running = useExecutions({ status: 'in_progress', profileId, limit: 50 });
+  const canSeeTrash = useCan('executions:delete');
+  const canManageProfiles = useCan('profiles:manage');
+  const trash = filter === 'trash';
   const history = useExecutions({
     profileId,
     search: deferredSearch || undefined,
-    status: filter === 'all' ? undefined : filter,
+    status: filter === 'all' || trash ? undefined : filter,
+    deleted: trash ? 'true' : undefined,
     limit: 100,
   });
   const profiles = useProfiles();
+  // Só para saber se a lixeira tem algo: com tudo excluído, a página ainda precisa do filtro.
+  const trashed = useExecutions({ deleted: 'true', limit: 1 }, canSeeTrash);
 
   if (running.isPending || profiles.isPending) return <PageLoader />;
   if (running.error) return <ErrorNotice message={errorMessage(running.error)} />;
@@ -47,8 +55,12 @@ export function ExecutionsPage() {
     !profileId &&
     !deferredSearch &&
     filter === 'all' &&
-    history.data?.length === 0;
-  const finished = (history.data ?? []).filter((e) => e.status !== 'in_progress');
+    history.data?.length === 0 &&
+    !trashed.data?.length;
+  // Na lixeira entram também os que estavam em andamento.
+  const finished = trash
+    ? (history.data ?? [])
+    : (history.data ?? []).filter((e) => e.status !== 'in_progress');
 
   return (
     <div className="space-y-10">
@@ -72,9 +84,11 @@ export function ExecutionsPage() {
             Mostrando só a empresa{' '}
             <span className="font-semibold">{filteredProfile?.name ?? 'selecionada'}</span>
           </span>
-          <LinkButton to={`/profiles/${profileId}`} variant="plain" size="sm">
-            Abrir perfil
-          </LinkButton>
+          {canManageProfiles && (
+            <LinkButton to={`/profiles/${profileId}`} variant="plain" size="sm">
+              Abrir perfil
+            </LinkButton>
+          )}
           <Button variant="plain" size="sm" icon="x" onClick={() => setParams({})}>
             Mostrar todas
           </Button>
@@ -99,9 +113,15 @@ export function ExecutionsPage() {
             title="Comece pelo perfil de uma empresa"
             description="O perfil guarda as regras e o checklist de formatação de cada cliente."
             action={
-              <LinkButton to="/profiles/new" variant="primary" size="lg" icon="plus">
-                Adicionar perfil
-              </LinkButton>
+              canManageProfiles ? (
+                <LinkButton to="/profiles/new" variant="primary" size="lg" icon="plus">
+                  Adicionar perfil
+                </LinkButton>
+              ) : (
+                <p className="text-[14px] text-ink-2">
+                  Peça a um Técnico Pleno ou ao administrador para cadastrar o perfil.
+                </p>
+              )
             }
           />
         )
@@ -150,6 +170,7 @@ export function ExecutionsPage() {
                     { value: 'all', label: 'Todos' },
                     { value: 'completed', label: 'Concluídos' },
                     { value: 'aborted', label: 'Cancelados' },
+                    ...(canSeeTrash ? [{ value: 'trash' as const, label: 'Lixeira' }] : []),
                   ]}
                 />
               </div>
@@ -157,11 +178,13 @@ export function ExecutionsPage() {
 
             {finished.length === 0 ? (
               <p className="rounded-group bg-surface px-4 py-8 text-center text-ink-2 shadow-float">
-                {deferredSearch || filter !== 'all'
-                  ? 'Nenhum atendimento encontrado com esses filtros.'
-                  : profileId
-                    ? 'Nenhum atendimento finalizado desta empresa.'
-                    : 'Os atendimentos finalizados aparecem aqui.'}
+                {trash
+                  ? 'A lixeira está vazia.'
+                  : deferredSearch || filter !== 'all'
+                    ? 'Nenhum atendimento encontrado com esses filtros.'
+                    : profileId
+                      ? 'Nenhum atendimento finalizado desta empresa.'
+                      : 'Os atendimentos finalizados aparecem aqui.'}
               </p>
             ) : (
               <Group>
@@ -175,7 +198,12 @@ export function ExecutionsPage() {
                         <span className="text-ink-2">{e.profileName}</span>
                       </span>
                     }
-                    subtitle={[formatDateTime(e.finishedAt), assetLine(e)]
+                    subtitle={[
+                      e.deletedAt
+                        ? `Na lixeira desde ${formatDateTime(e.deletedAt)}`
+                        : formatDateTime(e.finishedAt),
+                      assetLine(e),
+                    ]
                       .filter(Boolean)
                       .join(', ')}
                     trailing={<Badge tone={statusTone[e.status]}>{statusLabel[e.status]}</Badge>}
@@ -195,7 +223,7 @@ export function ExecutionsPage() {
             }
             links={[
               { label: 'Painel', to: '/' },
-              { label: 'Perfis das empresas', to: '/profiles' },
+              ...(canManageProfiles ? [{ label: 'Perfis das empresas', to: '/profiles' }] : []),
               { label: 'Comandos PowerShell e CMD', to: '/commands' },
             ]}
           />

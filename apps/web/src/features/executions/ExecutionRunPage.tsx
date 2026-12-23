@@ -27,9 +27,11 @@ import {
   useUpdateItem,
 } from './api';
 import { ChecklistItemRow } from './components/ChecklistItemRow';
+import { ExecutionAdminActions } from './components/ExecutionAdminActions';
 import { AbortDialog, CompleteDialog } from './components/FinishDialogs';
 import { NotesPanel } from './components/NotesPanel';
 import { statusLabel, statusTone } from './status';
+import { useCan } from '../session/api';
 
 export function ExecutionRunPage() {
   const { id = '' } = useParams();
@@ -48,13 +50,16 @@ function Run({ execution }: { execution: ExecutionDto }) {
   const removeEvidence = useRemoveEvidence(execution.id);
   const complete = useCompleteExecution(execution.id);
   const abort = useAbortExecution(execution.id);
+  const canManageProfiles = useCan('profiles:manage');
 
   const [completeOpen, setCompleteOpen] = useState(false);
   const [abortOpen, setAbortOpen] = useState(false);
   const [noteItem, setNoteItem] = useState<string | null>(null);
   const notesRef = useRef<HTMLTextAreaElement>(null);
 
-  const readOnly = execution.status !== 'in_progress';
+  // Na lixeira, nada muda até restaurar.
+  const readOnly = execution.status !== 'in_progress' || execution.deletedAt !== null;
+  const finished = execution.status !== 'in_progress';
   const { progress, snapshot } = execution;
 
   const itemsById = useMemo(() => {
@@ -106,12 +111,16 @@ function Run({ execution }: { execution: ExecutionDto }) {
             ]}
           />
           <p className="mt-3 text-[14px] font-medium text-ink-2">
-            <Link
-              to={`/profiles/${execution.profileId}`}
-              className="hover:text-action hover:underline"
-            >
-              {execution.profileName}
-            </Link>{' '}
+            {canManageProfiles ? (
+              <Link
+                to={`/profiles/${execution.profileId}`}
+                className="hover:text-action hover:underline"
+              >
+                {execution.profileName}
+              </Link>
+            ) : (
+              <span>{execution.profileName}</span>
+            )}{' '}
             <span className="text-ink-3">versão {execution.profileVersion}</span>
             <span className="text-ink-3"> · </span>
             <Link
@@ -132,7 +141,7 @@ function Run({ execution }: { execution: ExecutionDto }) {
           </div>
         </header>
 
-        {readOnly && (
+        {finished && (
           <div className="flex flex-col gap-3 rounded-group bg-surface p-4 shadow-float sm:flex-row sm:items-center">
             <div className={execution.status === 'completed' ? 'text-done' : 'text-ink-2'}>
               <Icon
@@ -156,6 +165,8 @@ function Run({ execution }: { execution: ExecutionDto }) {
             </LinkButton>
           </div>
         )}
+
+        <ExecutionAdminActions execution={execution} />
 
         {snapshot.categories.map((category) => {
           const visible = category.items.filter((i) => execution.items[i.id]?.visible);

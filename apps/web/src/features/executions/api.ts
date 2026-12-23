@@ -14,13 +14,14 @@ export const executionKeys = {
   detail: (id: string) => ['executions', 'detail', id] as const,
 };
 
-export function useExecutions(filter: ListExecutionsQuery) {
+export function useExecutions(filter: ListExecutionsQuery, enabled = true) {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(filter))
     if (v !== undefined && v !== '') params.set(k, String(v));
   return useQuery({
     queryKey: executionKeys.list(filter),
     queryFn: () => api.get<ExecutionSummaryDto[]>(`/api/executions?${params.toString()}`),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }
@@ -114,6 +115,28 @@ export const useAbortExecution = (executionId: string) =>
   useExecutionMutation((reason: string) =>
     api.post<ExecutionDto>(`/api/executions/${executionId}/abort`, { reason }),
   );
+
+/* Lixeira e reabertura: Técnico Pleno e Administrador. */
+
+export const useReopenExecution = (executionId: string) =>
+  useExecutionMutation((reason: string) =>
+    api.post<ExecutionDto>(`/api/executions/${executionId}/reopen`, { reason }),
+  );
+
+export const useRestoreExecution = (executionId: string) =>
+  useExecutionMutation(() => api.post<ExecutionDto>(`/api/executions/${executionId}/restore`));
+
+export function useDeleteExecution(executionId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.delete(`/api/executions/${executionId}`),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: executionKeys.detail(executionId) });
+      void qc.invalidateQueries({ queryKey: ['executions', 'list'] });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
 
 export const revealExecutionSecret = (id: string, key: string) =>
   api.get<SecretValueDto>(`/api/executions/${id}/secrets/${key}`).then((r) => r.value);
