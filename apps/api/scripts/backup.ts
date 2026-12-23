@@ -14,7 +14,7 @@ if (!existsSync(config.databasePath)) {
 }
 
 const dir = resolve(REPO_ROOT, 'backups');
-mkdirSync(dir, { recursive: true });
+mkdirSync(dir, { recursive: true, mode: 0o700 }); // só o dono lê os backups
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const target = resolve(dir, `benchcheck-${stamp}.db`);
 
