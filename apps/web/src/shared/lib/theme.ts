@@ -3,7 +3,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
-/** Mesma chave e mesma regra do script em index.html, que aplica o tema antes da 1ª pintura. */
+/** Mesma chave e mesma regra de public/theme-init.js, que aplica o tema antes da 1ª pintura. */
 export const THEME_STORAGE_KEY = 'benchcheck:theme';
 const THEME_COLORS: Record<ResolvedTheme, string> = { light: '#f4ecdd', dark: '#172124' };
 

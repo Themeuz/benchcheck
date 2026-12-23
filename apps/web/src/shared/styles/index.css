@@ -63,7 +63,7 @@
 }
 
 /*
- * Tema escuro: aplicado por data-theme="dark" no <html> (ver index.html e shared/lib/theme.ts).
+ * Tema escuro: aplicado por data-theme="dark" no <html> (ver public/theme-init.js e shared/lib/theme.ts).
  * Só na tela: a impressão é sempre clara. Páginas com data-force-light (relatório) também.
  */
 @media screen {
