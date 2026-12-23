@@ -47,7 +47,7 @@ O token não aparece na tela. O comando recusa se o banco do Turso já tiver dad
    Para copiar a `MASTER_KEY`, abra o `.env` no seu computador e copie o valor direto para o Vercel.
 
 4. Em _Storage_, crie um **Blob** com acesso **Private** e conecte ao projeto (ambiente Production). Marque a opção que adiciona o token de leitura e escrita: ela cria a variável `BLOB_READ_WRITE_TOKEN`.
-5. Em _Settings → Functions_, escolha a região mais perto do banco do Turso (São Paulo é `gru1`).
+5. Em _Settings → Functions_, escolha a região mais perto do banco do Turso (São Paulo é `gru1`). Depois do deploy, confira no cabeçalho `x-vercel-id` de uma resposta da API: o trecho depois de `::` mostra onde a função rodou.
 6. Faça o deploy. O build monta o site e, em produção, aplica as migrations no Turso.
 
 Se o build falhar com "Configuração incompleta no Vercel", a mensagem diz o nome da variável que falta. Crie a variável e clique em _Redeploy_.
