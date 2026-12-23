@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import {
+  loadConfig,
+  vercelConfigProblems,
+  vercelHosts,
+} from '../../src/infrastructure/config/config';
+
+/** Valores inventados: só o formato importa. */
+const VERCEL_ENV = {
+  VERCEL: '1',
+  MASTER_KEY: 'chave-de-teste',
+  DATABASE_URL: 'libsql://benchcheck-exemplo.turso.io',
+  TURSO_AUTH_TOKEN: 'token-de-teste',
+  BLOB_READ_WRITE_TOKEN: 'blob-de-teste',
+  ALLOWED_EMAIL_DOMAINS: 'hinfoluz.com.br',
+  VERCEL_PROJECT_PRODUCTION_URL: 'benchcheck.vercel.app',
+  VERCEL_URL: 'benchcheck-abc123.vercel.app',
+};
+
+describe('configuração no Vercel', () => {
+  it('sobe com tudo definido: HTTPS, proxy confiável, hosts do Vercel e sem modo local', () => {
+    const config = loadConfig(VERCEL_ENV);
+    expect(config.isVercel).toBe(true);
+    expect(config.secureCookies).toBe(true);
+    expect(config.trustProxy).toBe(true);
+    expect(config.localModeWithoutAccounts).toBe(false);
+    expect(config.blobToken).toBe('blob-de-teste');
+    expect(config.allowedHosts).toEqual(
+      expect.arrayContaining(['benchcheck.vercel.app', 'benchcheck-abc123.vercel.app']),
+    );
+  });
+
+  it('recusa subir sem as variáveis obrigatórias e cita só os nomes', () => {
+    const { TURSO_AUTH_TOKEN: _t, BLOB_READ_WRITE_TOKEN: _b, ...partial } = VERCEL_ENV;
+    expect(() => loadConfig(partial)).toThrow(
+      /TURSO_AUTH_TOKEN não definida; BLOB_READ_WRITE_TOKEN não definida/,
+    );
+    try {
+      loadConfig(partial);
+    } catch (error) {
+      expect(String(error)).not.toContain('chave-de-teste');
+    }
+  });
+
+  it('recusa banco em arquivo, que sumiria a cada instância nova', () => {
+    expect(vercelConfigProblems({ ...VERCEL_ENV, DATABASE_URL: 'data/benchcheck.db' })).toEqual([
+      'DATABASE_URL precisa ser libsql:// ou https://',
+    ]);
+  });
+
+  it('lê só o nome do host das variáveis do Vercel', () => {
+    expect(
+      vercelHosts({ VERCEL_URL: 'https://Bench-1.vercel.app/x', VERCEL_BRANCH_URL: '' }),
+    ).toEqual(['bench-1.vercel.app']);
+  });
+
+  it('fora do Vercel nada disso é exigido', () => {
+    const config = loadConfig({ MASTER_KEY: 'chave-de-teste' });
+    expect(config.isVercel).toBe(false);
+    expect(config.trustProxy).toBe(false);
+    expect(config.localModeWithoutAccounts).toBe(true);
+    expect(config.blobToken).toBeUndefined();
+  });
+});

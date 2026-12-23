@@ -25,6 +25,47 @@ export interface AppConfig {
   secureCookies: boolean;
   /** Uso sem login enquanto não houver contas: só em localhost, com banco em arquivo e sem HTTPS. */
   localModeWithoutAccounts: boolean;
+  /** Rodando numa função do Vercel (variável VERCEL=1, que o próprio Vercel define). */
+  isVercel: boolean;
+  /** Token do Vercel Blob para as fotos; sem ele, as fotos ficam no banco. */
+  blobToken?: string;
+}
+
+type Env = Record<string, string | undefined>;
+
+/** Variáveis sem as quais o sistema não sobe no Vercel. Só os nomes aparecem no erro, nunca os valores. */
+const VERCEL_REQUIRED = [
+  'MASTER_KEY',
+  'DATABASE_URL',
+  'TURSO_AUTH_TOKEN',
+  'BLOB_READ_WRITE_TOKEN',
+  'ALLOWED_EMAIL_DOMAINS',
+] as const;
+
+/** Nomes que faltam (ou estão errados) para rodar no Vercel. */
+export function vercelConfigProblems(env: Env): string[] {
+  const problems: string[] = VERCEL_REQUIRED.filter((name) => !env[name]?.trim()).map(
+    (name) => `${name} não definida`,
+  );
+  const url = env.DATABASE_URL?.trim();
+  // Sem disco permanente no Vercel: um banco em arquivo sumiria a cada nova instância.
+  if (url && !/^(libsql|https):\/\//.test(url))
+    problems.push('DATABASE_URL precisa ser libsql:// ou https://');
+  return problems;
+}
+
+/** Endereços que o próprio Vercel informa (produção, deploy e branch), só o nome do host. */
+export function vercelHosts(env: Env): string[] {
+  return ['VERCEL_PROJECT_PRODUCTION_URL', 'VERCEL_URL', 'VERCEL_BRANCH_URL']
+    .map(
+      (name) =>
+        env[name]
+          ?.trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, '')
+          .split('/')[0],
+    )
+    .filter((host): host is string => Boolean(host));
 }
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
@@ -39,10 +80,18 @@ export function parseAllowedHosts(value: string | undefined): string[] {
 }
 
 /** Carrega `.env` da raiz (se existir) e valida a configuração. */
-export function loadConfig(): AppConfig {
-  if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+export function loadConfig(env: Env = loadEnvFromFile()): AppConfig {
+  const isVercel = env.VERCEL === '1';
+  if (isVercel) {
+    const problems = vercelConfigProblems(env);
+    if (problems.length > 0) {
+      throw new Error(
+        `Configuração incompleta no Vercel: ${problems.join('; ')}. Veja docs/deploy.md.`,
+      );
+    }
+  }
 
-  const masterKey = process.env.MASTER_KEY?.trim();
+  const masterKey = env.MASTER_KEY?.trim();
   if (!masterKey) {
     throw new Error(
       'MASTER_KEY ausente. Rode `pnpm setup:key` na raiz do projeto para gerar o arquivo .env.',
@@ -50,31 +99,41 @@ export function loadConfig(): AppConfig {
   }
 
   // DATABASE_URL (Turso) tem prioridade; sem ela, usa o arquivo local de DATABASE_PATH.
-  const remoteUrl = process.env.DATABASE_URL?.trim();
-  const dbPath = process.env.DATABASE_PATH?.trim() || 'data/benchcheck.db';
+  const remoteUrl = env.DATABASE_URL?.trim();
+  const dbPath = env.DATABASE_PATH?.trim() || 'data/benchcheck.db';
 
-  const host = process.env.HOST ?? '127.0.0.1';
-  const secureCookies = process.env.SECURE_COOKIES === 'true' || process.env.VERCEL === '1';
+  const host = env.HOST ?? '127.0.0.1';
+  const secureCookies = env.SECURE_COOKIES === 'true' || isVercel;
 
   return {
-    port: Number(process.env.PORT ?? 4317),
+    port: Number(env.PORT ?? 4317),
     // Padrão só localhost. Expor na rede exige contas: o modo local sem login desliga sozinho.
     host,
     databaseUrl: remoteUrl || (isAbsolute(dbPath) ? dbPath : resolve(REPO_ROOT, dbPath)),
-    databaseAuthToken: process.env.TURSO_AUTH_TOKEN?.trim() || undefined,
+    databaseAuthToken: env.TURSO_AUTH_TOKEN?.trim() || undefined,
     masterKey,
-    technicianName: process.env.TECHNICIAN_NAME?.trim() || 'Técnico',
+    technicianName: env.TECHNICIAN_NAME?.trim() || 'Técnico',
     webDistPath: resolve(REPO_ROOT, 'apps/web/dist'),
     // Flag de linha de comando (funciona igual no Windows, macOS e Linux).
-    isProduction: process.argv.includes('--production') || process.env.NODE_ENV === 'production',
-    allowedHosts: parseAllowedHosts(process.env.ALLOWED_HOSTS),
-    trustProxy: process.env.TRUST_PROXY === 'true',
-    allowedEmailDomains: (process.env.ALLOWED_EMAIL_DOMAINS ?? '')
+    isProduction: process.argv.includes('--production') || env.NODE_ENV === 'production',
+    allowedHosts: [
+      ...new Set([...parseAllowedHosts(env.ALLOWED_HOSTS), ...(isVercel ? vercelHosts(env) : [])]),
+    ],
+    // No Vercel o IP do cliente chega no X-Forwarded-For, que o próprio Vercel preenche.
+    trustProxy: env.TRUST_PROXY === 'true' || isVercel,
+    allowedEmailDomains: (env.ALLOWED_EMAIL_DOMAINS ?? '')
       .split(',')
       .map((d) => d.trim())
       .filter(Boolean),
     secureCookies,
     localModeWithoutAccounts:
-      LOCAL_HOSTS.includes(host) && !remoteUrl && !secureCookies && process.env.VERCEL !== '1',
+      LOCAL_HOSTS.includes(host) && !remoteUrl && !secureCookies && !isVercel,
+    isVercel,
+    blobToken: env.BLOB_READ_WRITE_TOKEN?.trim() || undefined,
   };
+}
+
+function loadEnvFromFile(): Env {
+  if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+  return process.env;
 }
