@@ -20,7 +20,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "check:secrets": "node scripts/check-secrets.mjs --history"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
