@@ -4,7 +4,7 @@ import { createContainer } from '../../src/container';
 import { AesGcmSecretCipher } from '../../src/infrastructure/crypto/AesGcmSecretCipher';
 import { openDatabase, type AppDatabase } from '../../src/infrastructure/persistence/database';
 import { uuidGenerator } from '../../src/infrastructure/system';
-import { buildApp } from '../../src/presentation/http/app';
+import { buildApp, type BuildAppOptions } from '../../src/presentation/http/app';
 
 export interface TestApp {
   app: FastifyInstance;
@@ -12,7 +12,7 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(options: BuildAppOptions = {}): Promise<TestApp> {
   const { db, close } = openDatabase(':memory:');
   let tick = Date.parse('2026-01-01T10:00:00Z');
   const container = createContainer({
@@ -22,7 +22,7 @@ export async function createTestApp(): Promise<TestApp> {
     ids: uuidGenerator,
     settings: { technicianName: 'Técnico Teste' },
   });
-  const app = await buildApp(container);
+  const app = await buildApp(container, options);
   return {
     app,
     db,
