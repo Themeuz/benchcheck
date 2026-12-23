@@ -20,6 +20,8 @@ async function main() {
   const app = await buildApp(container, {
     logger: true,
     webDistPath: config.isProduction ? config.webDistPath : undefined,
+    security: { allowedHosts: config.allowedHosts },
+    trustProxy: config.trustProxy,
   });
 
   const shutdown = async () => {

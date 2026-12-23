@@ -13,6 +13,20 @@ export interface AppConfig {
   technicianName: string;
   webDistPath: string;
   isProduction: boolean;
+  /** Nomes aceitos no cabeçalho Host, além de localhost. */
+  allowedHosts: string[];
+  trustProxy: boolean;
+}
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
+
+/** Lê ALLOWED_HOSTS ("bench.exemplo.com, 10.0.0.5") e sempre inclui os nomes locais. */
+export function parseAllowedHosts(value: string | undefined): string[] {
+  const extra = (value ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return [...new Set([...LOCAL_HOSTS, ...extra])];
 }
 
 /** Carrega `.env` da raiz (se existir) e valida a configuração. */
@@ -38,5 +52,7 @@ export function loadConfig(): AppConfig {
     webDistPath: resolve(REPO_ROOT, 'apps/web/dist'),
     // Flag de linha de comando (funciona igual no Windows, macOS e Linux).
     isProduction: process.argv.includes('--production') || process.env.NODE_ENV === 'production',
+    allowedHosts: parseAllowedHosts(process.env.ALLOWED_HOSTS),
+    trustProxy: process.env.TRUST_PROXY === 'true',
   };
 }
