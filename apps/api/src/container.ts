@@ -1,3 +1,4 @@
+import * as Auth from './application/auth/AuthUseCases';
 import { GetDashboard } from './application/dashboard/DashboardUseCases';
 import * as Exec from './application/executions/ExecutionUseCases';
 import * as Prof from './application/profiles/ProfileUseCases';
@@ -11,12 +12,14 @@ import type {
 import { GetCurrentUser } from './application/session/SessionUseCases';
 import { CreateFirstAdmin } from './application/users/CreateFirstAdmin';
 import type { SecretCipher } from './infrastructure/crypto/AesGcmSecretCipher';
+import { RandomSessionTokens } from './infrastructure/crypto/RandomSessionTokens';
 import { ScryptPasswordHasher } from './infrastructure/crypto/ScryptPasswordHasher';
 import { YamlProfileSerializer } from './infrastructure/io/YamlProfileSerializer';
 import type { AppDatabase } from './infrastructure/persistence/database';
 import { DrizzleExecutionRepository } from './infrastructure/persistence/repositories/DrizzleExecutionRepository';
 import { DrizzleAuditLog } from './infrastructure/persistence/repositories/DrizzleAuditLog';
 import { DrizzleProfileRepository } from './infrastructure/persistence/repositories/DrizzleProfileRepository';
+import { DrizzleSessionRepository } from './infrastructure/persistence/repositories/DrizzleSessionRepository';
 import { DrizzleUserRepository } from './infrastructure/persistence/repositories/DrizzleUserRepository';
 import { SnapshotCodec } from './infrastructure/persistence/SnapshotCodec';
 import type { WriteQueue } from './infrastructure/persistence/WriteQueue';
@@ -51,6 +54,8 @@ export function createContainer({
   const reports = new MarkdownReportRenderer();
   const users = new DrizzleUserRepository(db, writes);
   const audit = new DrizzleAuditLog(db, writes);
+  const sessions = new DrizzleSessionRepository(db, writes);
+  const authDeps = { users, sessions, tokens: new RandomSessionTokens(), hasher, audit, clock };
   const deps = { profiles, executions, clock, ids, settings, reports };
 
   return {
@@ -83,6 +88,12 @@ export function createContainer({
     },
     dashboard: { get: new GetDashboard(deps) },
     session: { currentUser: new GetCurrentUser(deps) },
+    auth: {
+      login: new Auth.Login(authDeps),
+      resolve: new Auth.ResolveSession(authDeps),
+      logout: new Auth.Logout(authDeps),
+      changePassword: new Auth.ChangeOwnPassword(authDeps),
+    },
     users: {
       createFirstAdmin: new CreateFirstAdmin({ users, hasher, audit, clock, ids, auth }),
     },
