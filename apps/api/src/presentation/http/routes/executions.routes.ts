@@ -6,6 +6,7 @@ import {
   EVIDENCE_MIME_TYPES,
   listExecutionsQuerySchema,
   MAX_EVIDENCE_FILE_SIZE,
+  MAX_EVIDENCE_FILE_SIZE_LABEL,
   startExecutionSchema,
   updateExecutionItemSchema,
   type SecretValueDto,
@@ -111,7 +112,10 @@ export function executionRoutes(app: FastifyInstance, c: Container) {
       }
       if (req.body.length > MAX_EVIDENCE_FILE_SIZE) {
         return reply.status(413).send({
-          error: { code: 'VALIDATION', message: 'A imagem deve ter no máximo 10 MB.' },
+          error: {
+            code: 'VALIDATION',
+            message: `A imagem deve ter no máximo ${MAX_EVIDENCE_FILE_SIZE_LABEL}.`,
+          },
         });
       }
       if (!isSupportedImage(req.body, contentType)) {

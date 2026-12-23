@@ -3,7 +3,9 @@ import { idSchema } from './profile.schema';
 import type { ChecklistCategoryDto, VariableDto } from './profile.schema';
 
 export const EVIDENCE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-export const MAX_EVIDENCE_FILE_SIZE = 10 * 1024 * 1024;
+/** Abaixo dos 4,5 MB que o Vercel aceita por requisição; o navegador reduz a foto antes de enviar. */
+export const MAX_EVIDENCE_FILE_SIZE = 4 * 1024 * 1024;
+export const MAX_EVIDENCE_FILE_SIZE_LABEL = '4 MB';
 
 /* ------------------------------------------------------------------ */
 /* Entrada                                                             */

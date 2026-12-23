@@ -5,7 +5,7 @@ import type {
   UpdateExecutionItemInput,
 } from '@benchcheck/contracts';
 import { useRef, useState, type ReactNode } from 'react';
-import { EVIDENCE_MIME_TYPES, MAX_EVIDENCE_FILE_SIZE } from '@benchcheck/contracts';
+import { EVIDENCE_MIME_TYPES } from '@benchcheck/contracts';
 import { cn, formatDateTime } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
 import { CheckCircle } from '../../../shared/ui/CheckCircle';
@@ -14,6 +14,11 @@ import { Segmented, TextArea } from '../../../shared/ui/Field';
 import { Icon, type IconName } from '../../../shared/ui/Icon';
 import { Dialog } from '../../../shared/ui/Overlay';
 import { InlineText, RichText, type VariableRenderer } from '../../../shared/ui/RichText';
+import {
+  MAX_EVIDENCE_INPUT_SIZE,
+  MAX_EVIDENCE_INPUT_SIZE_LABEL,
+  prepareEvidence,
+} from '../../../shared/lib/image';
 
 interface Props {
   item: ChecklistItemDto;
@@ -294,11 +299,14 @@ export function ChecklistItemRow({
                 !EVIDENCE_MIME_TYPES.includes(file.type as (typeof EVIDENCE_MIME_TYPES)[number])
               ) {
                 setFileError('Selecione uma imagem JPEG, PNG ou WebP.');
-              } else if (file.size > MAX_EVIDENCE_FILE_SIZE) {
-                setFileError('A imagem deve ter no máximo 10 MB.');
+              } else if (file.size > MAX_EVIDENCE_INPUT_SIZE) {
+                setFileError(`A imagem deve ter no máximo ${MAX_EVIDENCE_INPUT_SIZE_LABEL}.`);
               } else {
                 setFileError(null);
-                onAddEvidence(file);
+                // Fotos grandes são reduzidas aqui mesmo, antes de enviar.
+                prepareEvidence(file).then(onAddEvidence, () =>
+                  setFileError('Não foi possível reduzir a imagem. Tente uma foto menor.'),
+                );
               }
               event.target.value = '';
             }}
