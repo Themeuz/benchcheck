@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ApiError, errorMessage } from '../../shared/lib/api';
 import { cn, plural } from '../../shared/lib/format';
 import { Button, LinkButton } from '../../shared/ui/Button';
+import { Breadcrumbs } from '../../shared/ui/Breadcrumbs';
 import { EmptyState, ErrorNotice, PageLoader } from '../../shared/ui/Feedback';
 import { TextField } from '../../shared/ui/Field';
 import { Group } from '../../shared/ui/Group';
@@ -60,7 +61,10 @@ export function NewExecutionPage() {
   return (
     <form onSubmit={submit} className="mx-auto max-w-xl space-y-8">
       <header>
-        <h1 className="title-large">Novo atendimento</h1>
+        <Breadcrumbs
+          items={[{ label: 'Atendimentos', to: '/executions' }, { label: 'Novo atendimento' }]}
+        />
+        <h1 className="title-large mt-3">Novo atendimento</h1>
         <p className="mt-1 text-ink-2">Selecione a empresa e identifique a máquina.</p>
       </header>
 
