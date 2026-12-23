@@ -9,10 +9,12 @@ import type { AppDatabase } from './infrastructure/persistence/database';
 import { DrizzleExecutionRepository } from './infrastructure/persistence/repositories/DrizzleExecutionRepository';
 import { DrizzleProfileRepository } from './infrastructure/persistence/repositories/DrizzleProfileRepository';
 import { SnapshotCodec } from './infrastructure/persistence/SnapshotCodec';
+import type { WriteQueue } from './infrastructure/persistence/WriteQueue';
 import { MarkdownReportRenderer } from './infrastructure/reports/MarkdownReportRenderer';
 
 export interface ContainerDeps {
   db: AppDatabase;
+  writes: WriteQueue;
   cipher: SecretCipher;
   clock: Clock;
   ids: IdGenerator;
@@ -20,10 +22,10 @@ export interface ContainerDeps {
 }
 
 /** Composition root: liga portas às implementações concretas (injeção manual de dependências). */
-export function createContainer({ db, cipher, clock, ids, settings }: ContainerDeps) {
+export function createContainer({ db, writes, cipher, clock, ids, settings }: ContainerDeps) {
   const codec = new SnapshotCodec(cipher);
-  const profiles = new DrizzleProfileRepository(db, codec);
-  const executions = new DrizzleExecutionRepository(db, codec);
+  const profiles = new DrizzleProfileRepository(db, codec, writes);
+  const executions = new DrizzleExecutionRepository(db, codec, writes);
   const reports = new MarkdownReportRenderer();
   const deps = { profiles, executions, clock, ids, settings, reports };
 

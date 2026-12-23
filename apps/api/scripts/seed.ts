@@ -264,9 +264,13 @@ const empresaY: ProfileDocumentCommand = {
 };
 
 const config = loadConfig();
-const { db, close } = openDatabase(config.databasePath);
+const { db, writes, close } = await openDatabase({
+  url: config.databaseUrl,
+  authToken: config.databaseAuthToken,
+});
 const c = createContainer({
   db,
+  writes,
   cipher: new AesGcmSecretCipher(config.masterKey),
   clock: systemClock,
   ids: uuidGenerator,

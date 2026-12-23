@@ -7,10 +7,14 @@ import { buildApp } from './presentation/http/app';
 
 async function main() {
   const config = loadConfig();
-  const { db, close } = openDatabase(config.databasePath);
+  const { db, writes, close } = await openDatabase({
+    url: config.databaseUrl,
+    authToken: config.databaseAuthToken,
+  });
 
   const container = createContainer({
     db,
+    writes,
     cipher: new AesGcmSecretCipher(config.masterKey),
     clock: systemClock,
     ids: uuidGenerator,

@@ -9,6 +9,7 @@ import {
 } from '../../../domain';
 import type { ProfileRepository } from '../../../application/ports';
 import type { AppDatabase } from '../database';
+import type { WriteQueue } from '../WriteQueue';
 import {
   checklistCategories,
   checklistItems,
@@ -25,16 +26,17 @@ export class DrizzleProfileRepository implements ProfileRepository {
   constructor(
     private readonly db: AppDatabase,
     private readonly codec: SnapshotCodec,
+    private readonly writes: WriteQueue,
   ) {}
 
   async findById(id: string): Promise<CompanyProfile | null> {
-    const row = this.db.select().from(profiles).where(eq(profiles.id, id)).get();
+    const row = await this.db.select().from(profiles).where(eq(profiles.id, id)).get();
     if (!row) return null;
-    return this.hydrate([row])[0] ?? null;
+    return (await this.hydrate([row]))[0] ?? null;
   }
 
   async list({ includeArchived }: { includeArchived: boolean }): Promise<CompanyProfile[]> {
-    const rows = this.db
+    const rows = await this.db
       .select()
       .from(profiles)
       .where(includeArchived ? undefined : ne(profiles.status, 'archived'))
@@ -47,82 +49,92 @@ export class DrizzleProfileRepository implements ProfileRepository {
     const state = profile.snapshotState;
     const { content } = state;
 
-    this.db.transaction((tx) => {
-      const row = {
-        id: state.id,
-        name: content.name,
-        description: content.description,
-        status: state.status,
-        version: state.version,
-        hasUnpublishedChanges: state.hasUnpublishedChanges,
-        createdAt: state.createdAt,
-        updatedAt: state.updatedAt,
-      };
-      tx.insert(profiles)
-        .values(row)
-        .onConflictDoUpdate({
-          target: profiles.id,
-          set: { ...row, id: undefined, createdAt: undefined },
-        })
-        .run();
-
-      // O conteúdo é um documento: substituímos filhos de forma atômica.
-      tx.delete(profileVariables).where(eq(profileVariables.profileId, state.id)).run();
-      tx.delete(checklistItems).where(eq(checklistItems.profileId, state.id)).run();
-      tx.delete(checklistCategories).where(eq(checklistCategories.profileId, state.id)).run();
-
-      if (content.variables.length > 0) {
-        tx.insert(profileVariables)
-          .values(
-            content.variables.map((v, position) => ({
-              profileId: state.id,
-              ...this.codec.encodeVariableValue(v),
-              position,
-            })),
-          )
-          .run();
-      }
-
-      content.categories.forEach((category, position) => {
-        tx.insert(checklistCategories)
-          .values({
-            profileId: state.id,
-            id: category.id,
-            title: category.title,
-            icon: category.icon,
-            position,
+    await this.writes.run(() =>
+      this.db.transaction(async (tx) => {
+        const row = {
+          id: state.id,
+          name: content.name,
+          description: content.description,
+          status: state.status,
+          version: state.version,
+          hasUnpublishedChanges: state.hasUnpublishedChanges,
+          createdAt: state.createdAt,
+          updatedAt: state.updatedAt,
+        };
+        await tx
+          .insert(profiles)
+          .values(row)
+          .onConflictDoUpdate({
+            target: profiles.id,
+            set: { ...row, id: undefined, createdAt: undefined },
           })
           .run();
-        if (category.items.length > 0) {
-          tx.insert(checklistItems)
+
+        // O conteúdo é um documento: substituímos filhos de forma atômica.
+        await tx.delete(profileVariables).where(eq(profileVariables.profileId, state.id)).run();
+        await tx.delete(checklistItems).where(eq(checklistItems.profileId, state.id)).run();
+        await tx
+          .delete(checklistCategories)
+          .where(eq(checklistCategories.profileId, state.id))
+          .run();
+
+        if (content.variables.length > 0) {
+          await tx
+            .insert(profileVariables)
             .values(
-              category.items.map((item, itemPosition) =>
-                toItemRow(state.id, category.id, itemPosition, item),
-              ),
+              content.variables.map((v, position) => ({
+                profileId: state.id,
+                ...this.codec.encodeVariableValue(v),
+                position,
+              })),
             )
             .run();
         }
-      });
 
-      if (publishedSnapshot) {
-        tx.insert(profileVersions)
-          .values({
-            profileId: state.id,
-            version: publishedSnapshot.version,
-            snapshotJson: this.codec.encode(publishedSnapshot),
-            publishedAt: state.updatedAt,
-          })
-          .run();
-      }
-    });
+        for (const [position, category] of content.categories.entries()) {
+          await tx
+            .insert(checklistCategories)
+            .values({
+              profileId: state.id,
+              id: category.id,
+              title: category.title,
+              icon: category.icon,
+              position,
+            })
+            .run();
+          if (category.items.length > 0) {
+            await tx
+              .insert(checklistItems)
+              .values(
+                category.items.map((item, itemPosition) =>
+                  toItemRow(state.id, category.id, itemPosition, item),
+                ),
+              )
+              .run();
+          }
+        }
+
+        if (publishedSnapshot) {
+          await tx
+            .insert(profileVersions)
+            .values({
+              profileId: state.id,
+              version: publishedSnapshot.version,
+              snapshotJson: this.codec.encode(publishedSnapshot),
+              publishedAt: state.updatedAt,
+            })
+            .run();
+        }
+      }),
+    );
   }
 
   async delete(id: string): Promise<void> {
-    this.db.delete(profiles).where(eq(profiles.id, id)).run();
+    await this.writes.run(() => this.db.delete(profiles).where(eq(profiles.id, id)).run());
   }
 
   async findLatestVersion(profileId: string): Promise<ProfileSnapshot | null> {
-    const row = this.db
+    const row = await this.db
       .select()
       .from(profileVersions)
       .where(eq(profileVersions.profileId, profileId))
@@ -134,28 +146,30 @@ export class DrizzleProfileRepository implements ProfileRepository {
 
   /* ------------------------------------------------------------------ */
 
-  private hydrate(rows: ProfileRow[]): CompanyProfile[] {
+  private async hydrate(rows: ProfileRow[]): Promise<CompanyProfile[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.id);
 
-    const variables = this.db
-      .select()
-      .from(profileVariables)
-      .where(inArray(profileVariables.profileId, ids))
-      .orderBy(asc(profileVariables.position))
-      .all();
-    const categories = this.db
-      .select()
-      .from(checklistCategories)
-      .where(inArray(checklistCategories.profileId, ids))
-      .orderBy(asc(checklistCategories.position))
-      .all();
-    const items = this.db
-      .select()
-      .from(checklistItems)
-      .where(inArray(checklistItems.profileId, ids))
-      .orderBy(asc(checklistItems.position))
-      .all();
+    const [variables, categories, items] = await Promise.all([
+      this.db
+        .select()
+        .from(profileVariables)
+        .where(inArray(profileVariables.profileId, ids))
+        .orderBy(asc(profileVariables.position))
+        .all(),
+      this.db
+        .select()
+        .from(checklistCategories)
+        .where(inArray(checklistCategories.profileId, ids))
+        .orderBy(asc(checklistCategories.position))
+        .all(),
+      this.db
+        .select()
+        .from(checklistItems)
+        .where(inArray(checklistItems.profileId, ids))
+        .orderBy(asc(checklistItems.position))
+        .all(),
+    ]);
 
     return rows.map((row) => {
       const vars: ProfileVariable[] = variables

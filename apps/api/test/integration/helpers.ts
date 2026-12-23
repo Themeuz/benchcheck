@@ -13,10 +13,11 @@ export interface TestApp {
 }
 
 export async function createTestApp(options: BuildAppOptions = {}): Promise<TestApp> {
-  const { db, close } = openDatabase(':memory:');
+  const { db, writes, close } = await openDatabase(':memory:');
   let tick = Date.parse('2026-01-01T10:00:00Z');
   const container = createContainer({
     db,
+    writes,
     cipher: new AesGcmSecretCipher(AesGcmSecretCipher.generateKey()),
     clock: { now: () => new Date((tick += 1000)) },
     ids: uuidGenerator,

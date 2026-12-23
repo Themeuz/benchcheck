@@ -8,7 +8,10 @@ export const ENV_FILE = resolve(REPO_ROOT, '.env');
 export interface AppConfig {
   port: number;
   host: string;
-  databasePath: string;
+  /** Caminho do arquivo local ou URL do Turso (libsql://...). */
+  databaseUrl: string;
+  /** Token do Turso; vazio no uso local. */
+  databaseAuthToken?: string;
   masterKey: string;
   technicianName: string;
   webDistPath: string;
@@ -40,13 +43,16 @@ export function loadConfig(): AppConfig {
     );
   }
 
+  // DATABASE_URL (Turso) tem prioridade; sem ela, usa o arquivo local de DATABASE_PATH.
+  const remoteUrl = process.env.DATABASE_URL?.trim();
   const dbPath = process.env.DATABASE_PATH?.trim() || 'data/benchcheck.db';
 
   return {
     port: Number(process.env.PORT ?? 4317),
     // Apenas localhost: o sistema não tem autenticação por design (uso individual na bancada).
     host: process.env.HOST ?? '127.0.0.1',
-    databasePath: isAbsolute(dbPath) ? dbPath : resolve(REPO_ROOT, dbPath),
+    databaseUrl: remoteUrl || (isAbsolute(dbPath) ? dbPath : resolve(REPO_ROOT, dbPath)),
+    databaseAuthToken: process.env.TURSO_AUTH_TOKEN?.trim() || undefined,
     masterKey,
     technicianName: process.env.TECHNICIAN_NAME?.trim() || 'Técnico',
     webDistPath: resolve(REPO_ROOT, 'apps/web/dist'),

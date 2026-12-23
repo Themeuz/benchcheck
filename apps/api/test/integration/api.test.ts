@@ -75,7 +75,7 @@ describe('Perfis', () => {
 
     const v2 = await t.app.inject({ method: 'POST', url: `/api/profiles/${profile.id}/publish` });
     expect(v2.json<ProfileDto>().version).toBe(2);
-    expect(t.db.select().from(profileVersions).all()).toHaveLength(2);
+    expect(await t.db.select().from(profileVersions).all()).toHaveLength(2);
   });
 
   it('nunca expõe nem grava segredos em texto puro', async () => {
@@ -84,15 +84,13 @@ describe('Perfis', () => {
     expect(adminVar.value).toBeNull();
     expect(adminVar.hasValue).toBe(true);
 
-    const rawVar = t.db
-      .select()
-      .from(profileVariables)
-      .all()
-      .find((v) => v.key === 'adminPassword')!;
+    const rawVar = (await t.db.select().from(profileVariables).all()).find(
+      (v) => v.key === 'adminPassword',
+    )!;
     expect(rawVar.value).toMatch(/^enc:v1:/);
     expect(rawVar.value).not.toContain('S3nh@Forte!');
 
-    const rawSnapshot = t.db.select().from(profileVersions).get()!;
+    const rawSnapshot = (await t.db.select().from(profileVersions).get())!;
     expect(rawSnapshot.snapshotJson).not.toContain('S3nh@Forte!');
   });
 
@@ -282,7 +280,7 @@ describe('Atendimentos (double checking)', () => {
     const evidence = updated.items.license!.evidence[0]!;
     expect(evidence.fileName).toBe('bios.png');
     expect(evidence.size).toBe(png.length);
-    expect(t.db.select().from(executionEvidence).all()).toHaveLength(1);
+    expect(await t.db.select().from(executionEvidence).all()).toHaveLength(1);
     expect(updated.events.map((event) => event.type)).toEqual(['started', 'evidence_added']);
 
     const image = await t.app.inject({
@@ -313,7 +311,7 @@ describe('Atendimentos (double checking)', () => {
       'evidence_added',
       'evidence_removed',
     ]);
-    expect(t.db.select().from(executionEvidence).all()).toHaveLength(0);
+    expect(await t.db.select().from(executionEvidence).all()).toHaveLength(0);
   });
 
   it('mantém o snapshot do perfil mesmo após o perfil ser alterado', async () => {
