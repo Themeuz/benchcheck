@@ -4,6 +4,7 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Container } from '../../container';
 import { errorHandler } from './errorHandler';
+import { authRoutes } from './routes/auth.routes';
 import { dashboardRoutes } from './routes/dashboard.routes';
 import { executionRoutes } from './routes/executions.routes';
 import { profileRoutes } from './routes/profiles.routes';
@@ -17,6 +18,8 @@ export interface BuildAppOptions {
   security?: Partial<SecurityOptions>;
   /** Confia no X-Forwarded-For (só atrás de proxy conhecido, como o Vercel). */
   trustProxy?: boolean;
+  /** Cookie de sessão só por HTTPS (Secure e prefixo __Host-). Desligado no localhost. */
+  secureCookies?: boolean;
 }
 
 export async function buildApp(
@@ -42,6 +45,7 @@ export async function buildApp(
   profileRoutes(app, container);
   executionRoutes(app, container);
   dashboardRoutes(app, container);
+  authRoutes(app, container, { secure: options.secureCookies ?? false });
 
   if (options.webDistPath && existsSync(options.webDistPath)) {
     await app.register(fastifyStatic, { root: options.webDistPath });

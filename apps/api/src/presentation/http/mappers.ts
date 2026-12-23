@@ -1,4 +1,5 @@
 import type {
+  AuthSessionDto,
   ChecklistCategoryDto,
   CurrentUserDto,
   DashboardDto,
@@ -8,8 +9,10 @@ import type {
   ProfileSummaryDto,
   VariableDto,
 } from '@benchcheck/contracts';
+import type { ActiveSession } from '../../application/auth/AuthUseCases';
 import type { ExecutionSummary } from '../../application/ports';
 import type { CurrentUser } from '../../application/session/SessionUseCases';
+import { permissionsOf } from '../../domain';
 import type {
   ChecklistCategory,
   CompanyProfile,
@@ -175,6 +178,18 @@ export function toDashboardDto({
     byProfile: stats.byProfile.map((p) => ({ ...p })),
   };
 }
+
+export const toAuthSessionDto = ({ user, session }: ActiveSession): AuthSessionDto => ({
+  user: {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    permissions: permissionsOf(user.role),
+  },
+  mustChangePassword: user.mustChangePassword,
+  expiresAt: session.expiresAt.toISOString(),
+});
 
 export const toCurrentUserDto = (u: CurrentUser): CurrentUserDto => ({
   name: u.name,

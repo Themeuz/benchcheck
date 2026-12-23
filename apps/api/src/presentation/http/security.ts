@@ -21,6 +21,9 @@ export const defaultSecurity: SecurityOptions = {
 /** Limite extra para rotas que revelam segredos, importam arquivos ou recebem upload. */
 export const SENSITIVE_RATE_LIMIT = { max: 30, timeWindow: 60_000 } as const;
 
+/** Login e troca de senha por IP. O bloqueio por conta (5 erros, 15 min) fica no banco. */
+export const LOGIN_RATE_LIMIT = { max: 10, timeWindow: 60_000 } as const;
+
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**

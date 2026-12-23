@@ -21,6 +21,8 @@ export interface AppConfig {
   trustProxy: boolean;
   /** Domínios de e-mail aceitos nas contas (ALLOWED_EMAIL_DOMAINS). */
   allowedEmailDomains: string[];
+  /** Cookie de sessão só por HTTPS. Liga sozinho no Vercel. */
+  secureCookies: boolean;
 }
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
@@ -66,5 +68,6 @@ export function loadConfig(): AppConfig {
       .split(',')
       .map((d) => d.trim())
       .filter(Boolean),
+    secureCookies: process.env.SECURE_COOKIES === 'true' || process.env.VERCEL === '1',
   };
 }

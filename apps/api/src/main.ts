@@ -27,6 +27,7 @@ async function main() {
     webDistPath: config.isProduction ? config.webDistPath : undefined,
     security: { allowedHosts: config.allowedHosts },
     trustProxy: config.trustProxy,
+    secureCookies: config.secureCookies,
   });
 
   const shutdown = async () => {
