@@ -1,4 +1,5 @@
-import type { AuditEntry, AuditLog } from '../../../application/ports';
+import { and, desc, eq, lt, type SQL } from 'drizzle-orm';
+import type { AuditEntry, AuditFilter, AuditLog, AuditRecord } from '../../../application/ports';
 import type { AppDatabase } from '../database';
 import { auditLog } from '../schema';
 import type { WriteQueue } from '../WriteQueue';
@@ -24,5 +25,28 @@ export class DrizzleAuditLog implements AuditLog {
         })
         .run(),
     );
+  }
+
+  async list(filter: AuditFilter): Promise<AuditRecord[]> {
+    const conditions: SQL[] = [];
+    if (filter.beforeId !== undefined) conditions.push(lt(auditLog.id, filter.beforeId));
+    if (filter.targetType) conditions.push(eq(auditLog.targetType, filter.targetType));
+    if (filter.targetId) conditions.push(eq(auditLog.targetId, filter.targetId));
+    const rows = await this.db
+      .select()
+      .from(auditLog)
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(desc(auditLog.id))
+      .limit(filter.limit)
+      .all();
+    return rows.map((r) => ({
+      id: r.id,
+      at: r.at,
+      actorId: r.actorId,
+      action: r.action,
+      targetType: r.targetType as AuditEntry['targetType'],
+      targetId: r.targetId,
+      detail: r.detail ? (JSON.parse(r.detail) as Record<string, unknown>) : undefined,
+    }));
   }
 }

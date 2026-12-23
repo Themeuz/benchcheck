@@ -27,6 +27,8 @@ export interface ExecutionFilter {
   status?: ExecutionStatus;
   /** Busca por hostname, patrimônio ou serial. */
   search?: string;
+  /** true lista só a lixeira; sem isso, os excluídos nunca aparecem. */
+  deleted?: boolean;
   limit: number;
 }
 
@@ -42,6 +44,7 @@ export interface ExecutionSummary {
   percent: number;
   startedAt: Date;
   finishedAt: Date | null;
+  deletedAt: Date | null;
 }
 
 export interface ExecutionRepository {
@@ -88,6 +91,8 @@ export interface UserRepository {
   /** Insere ou atualiza. E-mail repetido vira DomainError CONFLICT. */
   save(user: UserAccount): Promise<void>;
   countActiveAdmins(): Promise<number>;
+  /** Existe alguma conta? Decide se o modo local sem login ainda vale. */
+  hasAny(): Promise<boolean>;
 }
 
 /** Hash de senha lento e com sal (scrypt na infraestrutura). */
@@ -108,9 +113,24 @@ export interface AuditEntry {
   detail?: Record<string, unknown>;
 }
 
-/** Trilha de auditoria: só acrescenta. */
+export interface AuditRecord extends AuditEntry {
+  id: number;
+  at: Date;
+}
+
+export interface AuditFilter {
+  /** Registros com id menor que este (paginação para trás). */
+  beforeId?: number;
+  targetType?: AuditEntry['targetType'];
+  targetId?: string;
+  limit: number;
+}
+
+/** Trilha de auditoria: só acrescenta e lê. */
 export interface AuditLog {
   append(entry: AuditEntry, at: Date): Promise<void>;
+  /** Mais recentes primeiro. */
+  list(filter: AuditFilter): Promise<AuditRecord[]>;
 }
 
 /** Inteiro aleatório criptograficamente seguro em [0, max). */
@@ -119,6 +139,11 @@ export type SecureRandom = RandomInt;
 export interface AuthSettings {
   /** Domínios de e-mail aceitos nas contas (ALLOWED_EMAIL_DOMAINS). */
   readonly allowedEmailDomains: readonly string[];
+  /**
+   * Sem nenhuma conta criada, libera o uso sem login como antes (técnico do .env como
+   * administrador). Só vale em localhost com banco em arquivo; nunca no Vercel ou no Turso.
+   */
+  readonly localModeWithoutAccounts?: boolean;
 }
 
 /* ------------------------------------------------------------------ */

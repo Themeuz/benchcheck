@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, like, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, like, or, type SQL } from 'drizzle-orm';
 import { ExecutionLog, type ExecutionFact, type ItemState } from '../../../domain';
 import type {
   ExecutionFilter,
@@ -100,12 +100,16 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
         itemId: e.itemId,
         detail: e.detail,
         at: e.at,
+        actorId: e.actorId,
       })),
       startedAt: row.startedAt,
       finishedAt: row.finishedAt,
       completedWithPending: row.completedWithPending,
       closingNote: row.closingNote,
       abortReason: row.abortReason,
+      createdBy: row.createdBy,
+      deletedAt: row.deletedAt,
+      deletedBy: row.deletedBy,
     });
   }
 
@@ -130,6 +134,8 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
           closingNote: s.closingNote,
           abortReason: s.abortReason,
           finishedAt: s.finishedAt,
+          deletedAt: s.deletedAt,
+          deletedBy: s.deletedBy,
         };
 
         if (exists) {
@@ -149,6 +155,7 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
               serialNumber: s.asset.serialNumber,
               model: s.asset.model,
               technician: s.technician,
+              createdBy: s.createdBy,
               startedAt: s.startedAt,
               ...mutable,
             })
@@ -203,6 +210,7 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
                 itemId: e.itemId,
                 detail: e.detail,
                 at: e.at,
+                actorId: e.actorId,
               })),
             )
             .onConflictDoNothing()
@@ -269,13 +277,21 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
         completedWithPending: executions.completedWithPending,
       })
       .from(executions)
-      .where(or(eq(executions.status, 'in_progress'), gte(executions.finishedAt, finishedSince)))
+      .where(
+        and(
+          isNull(executions.deletedAt),
+          or(eq(executions.status, 'in_progress'), gte(executions.finishedAt, finishedSince)),
+        ),
+      )
       .all();
     return rows.map(toFact);
   }
 
   async listSummaries(filter: ExecutionFilter): Promise<ExecutionSummary[]> {
-    const conditions: SQL[] = [];
+    // A lixeira só aparece quando pedida; as listas comuns nunca mostram excluídos.
+    const conditions: SQL[] = [
+      filter.deleted ? isNotNull(executions.deletedAt) : isNull(executions.deletedAt),
+    ];
     if (filter.profileId) conditions.push(eq(executions.profileId, filter.profileId));
     if (filter.status) conditions.push(eq(executions.status, filter.status));
     if (filter.search) {
@@ -292,7 +308,7 @@ export class DrizzleExecutionRepository implements ExecutionRepository {
     const rows = await this.db
       .select()
       .from(executions)
-      .where(conditions.length ? and(...conditions) : undefined)
+      .where(and(...conditions))
       .orderBy(desc(executions.startedAt))
       .limit(filter.limit)
       .all();
@@ -331,5 +347,6 @@ function toSummary(row: ExecutionRow): ExecutionSummary {
     percent: row.percent,
     startedAt: row.startedAt,
     finishedAt: row.finishedAt,
+    deletedAt: row.deletedAt,
   };
 }

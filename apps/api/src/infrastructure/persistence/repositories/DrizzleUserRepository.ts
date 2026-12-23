@@ -46,6 +46,11 @@ export class DrizzleUserRepository implements UserRepository {
     return row?.value ?? 0;
   }
 
+  async hasAny(): Promise<boolean> {
+    const row = await this.db.select({ id: users.id }).from(users).limit(1).get();
+    return row !== undefined;
+  }
+
   async save(user: UserAccount): Promise<void> {
     const row: UserRow = { ...user.snapshotState };
     try {
