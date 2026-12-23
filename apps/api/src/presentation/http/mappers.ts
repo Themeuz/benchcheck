@@ -1,4 +1,5 @@
 import type {
+  AuditEntryDto,
   AuthSessionDto,
   ChecklistCategoryDto,
   CurrentUserDto,
@@ -7,12 +8,14 @@ import type {
   ExecutionSummaryDto,
   ProfileDto,
   ProfileSummaryDto,
+  UserDto,
   VariableDto,
 } from '@benchcheck/contracts';
 import type { ActiveSession } from '../../application/auth/AuthUseCases';
 import type { ExecutionSummary } from '../../application/ports';
-import type { CurrentUser } from '../../application/session/SessionUseCases';
-import { permissionsOf } from '../../domain';
+import type { Actor } from '../../application/auth/Actor';
+import type { AuditView } from '../../application/users/UserAdminUseCases';
+import { permissionsOf, type UserAccount } from '../../domain';
 import type {
   ChecklistCategory,
   CompanyProfile,
@@ -92,6 +95,7 @@ export function toExecutionSummaryDto(s: ExecutionSummary): ExecutionSummaryDto 
     percent: s.percent,
     startedAt: s.startedAt.toISOString(),
     finishedAt: iso(s.finishedAt),
+    deletedAt: iso(s.deletedAt),
   };
 }
 
@@ -132,6 +136,7 @@ export function toExecutionDto(e: ExecutionLog): ExecutionDto {
     percent: progress.percent,
     startedAt: s.startedAt.toISOString(),
     finishedAt: iso(s.finishedAt),
+    deletedAt: iso(s.deletedAt),
     completedWithPending: s.completedWithPending,
     closingNote: s.closingNote,
     abortReason: s.abortReason,
@@ -191,8 +196,38 @@ export const toAuthSessionDto = ({ user, session }: ActiveSession): AuthSessionD
   expiresAt: session.expiresAt.toISOString(),
 });
 
-export const toCurrentUserDto = (u: CurrentUser): CurrentUserDto => ({
-  name: u.name,
-  role: u.role,
-  permissions: [...u.permissions],
+export const toCurrentUserDto = (a: Actor): CurrentUserDto => ({
+  id: a.id,
+  name: a.name,
+  email: a.email,
+  role: a.role,
+  permissions: permissionsOf(a.role),
+  mustChangePassword: a.mustChangePassword,
+  mode: a.mode,
+});
+
+export function toUserDto(user: UserAccount): UserDto {
+  const s = user.snapshotState;
+  return {
+    id: s.id,
+    name: s.name,
+    email: s.email,
+    role: s.role,
+    status: s.status,
+    mustChangePassword: s.mustChangePassword,
+    lockedUntil: iso(s.lockedUntil),
+    lastLoginAt: iso(s.lastLoginAt),
+    createdAt: s.createdAt.toISOString(),
+  };
+}
+
+export const toAuditEntryDto = (r: AuditView): AuditEntryDto => ({
+  id: r.id,
+  at: r.at.toISOString(),
+  actorId: r.actorId,
+  actorName: r.actorName,
+  action: r.action,
+  targetType: r.targetType,
+  targetId: r.targetId,
+  detail: r.detail ?? null,
 });

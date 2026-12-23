@@ -3,11 +3,13 @@ import { EVIDENCE_MIME_TYPES, MAX_EVIDENCE_FILE_SIZE } from '@benchcheck/contrac
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Container } from '../../container';
+import { registerAccessControl, requires } from './access';
 import { errorHandler } from './errorHandler';
 import { authRoutes } from './routes/auth.routes';
 import { dashboardRoutes } from './routes/dashboard.routes';
 import { executionRoutes } from './routes/executions.routes';
 import { profileRoutes } from './routes/profiles.routes';
+import { userRoutes } from './routes/users.routes';
 import { defaultSecurity, registerSecurity, type SecurityOptions } from './security';
 
 export interface BuildAppOptions {
@@ -40,12 +42,16 @@ export async function buildApp(
 
   app.setErrorHandler(errorHandler);
   await registerSecurity(app, { ...defaultSecurity, ...options.security });
+  const cookie = { secure: options.secureCookies ?? false };
+  // Antes das rotas: toda rota /api registrada depois disto precisa declarar o acesso.
+  registerAccessControl(app, container, cookie);
 
-  app.get('/api/health', async () => ({ status: 'ok' }));
+  app.get('/api/health', requires('public'), async () => ({ status: 'ok' }));
   profileRoutes(app, container);
   executionRoutes(app, container);
   dashboardRoutes(app, container);
-  authRoutes(app, container, { secure: options.secureCookies ?? false });
+  authRoutes(app, container, cookie);
+  userRoutes(app, container);
 
   if (options.webDistPath && existsSync(options.webDistPath)) {
     await app.register(fastifyStatic, { root: options.webDistPath });

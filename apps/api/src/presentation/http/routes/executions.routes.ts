@@ -1,5 +1,6 @@
 import {
   abortExecutionSchema,
+  reopenExecutionSchema,
   addNoteSchema,
   completeExecutionSchema,
   EVIDENCE_MIME_TYPES,
@@ -12,6 +13,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Container } from '../../../container';
+import { actorOf, requires } from '../access';
 import { routeId } from '../params';
 import { SENSITIVE_RATE_LIMIT } from '../security';
 import { toExecutionDto, toExecutionSummaryDto } from '../mappers';
@@ -54,40 +56,43 @@ function safeFileName(fileName: string): string {
 }
 
 export function executionRoutes(app: FastifyInstance, c: Container) {
-  app.get('/api/executions', async (req) => {
+  app.get('/api/executions', requires('executions:run'), async (req) => {
     const query = listExecutionsQuerySchema.parse(req.query);
-    const list = await c.executions.list.execute(query);
+    const list = await c.executions.list.execute(
+      { ...query, deleted: query.deleted === 'true' },
+      actorOf(req),
+    );
     return list.map(toExecutionSummaryDto);
   });
 
-  app.post('/api/executions', async (req, reply) => {
+  app.post('/api/executions', requires('executions:run'), async (req, reply) => {
     const { profileId, asset } = startExecutionSchema.parse(req.body);
-    const execution = await c.executions.start.execute(profileId, asset);
+    const execution = await c.executions.start.execute(profileId, asset, actorOf(req));
     return reply.status(201).send(toExecutionDto(execution));
   });
 
-  app.get('/api/executions/:id', async (req) => {
+  app.get('/api/executions/:id', requires('executions:run'), async (req) => {
     const { id } = idParams.parse(req.params);
-    return toExecutionDto(await c.executions.get.execute(id));
+    return toExecutionDto(await c.executions.get.execute(id, actorOf(req)));
   });
 
-  app.patch('/api/executions/:id/items/:itemId', async (req) => {
+  app.patch('/api/executions/:id/items/:itemId', requires('executions:run'), async (req) => {
     const { id, itemId } = itemParams.parse(req.params);
     const command = updateExecutionItemSchema.parse(req.body);
-    return toExecutionDto(await c.executions.updateItem.execute(id, itemId, command));
+    return toExecutionDto(await c.executions.updateItem.execute(id, itemId, command, actorOf(req)));
   });
 
-  app.post('/api/executions/:id/notes', async (req, reply) => {
+  app.post('/api/executions/:id/notes', requires('executions:run'), async (req, reply) => {
     const { id } = idParams.parse(req.params);
     const { text, itemId } = addNoteSchema.parse(req.body);
     return reply
       .status(201)
-      .send(toExecutionDto(await c.executions.addNote.execute(id, text, itemId)));
+      .send(toExecutionDto(await c.executions.addNote.execute(id, text, itemId, actorOf(req))));
   });
 
   app.post(
     '/api/executions/:id/items/:itemId/evidence',
-    { config: { rateLimit: SENSITIVE_RATE_LIMIT } },
+    requires('executions:run', { rateLimit: SENSITIVE_RATE_LIMIT }),
     async (req, reply) => {
       const { id, itemId, fileName } = evidenceUploadParams.parse({
         ...(req.params as Record<string, unknown>),
@@ -117,56 +122,71 @@ export function executionRoutes(app: FastifyInstance, c: Container) {
           },
         });
       }
-      const execution = await c.executions.addEvidence.execute(id, itemId, {
-        fileName: safeFileName(fileName),
-        contentType,
-        data: req.body,
-      });
+      const execution = await c.executions.addEvidence.execute(
+        id,
+        itemId,
+        {
+          fileName: safeFileName(fileName),
+          contentType,
+          data: req.body,
+        },
+        actorOf(req),
+      );
       return reply.status(201).send(toExecutionDto(execution));
     },
   );
 
-  app.delete('/api/executions/:id/evidence/:evidenceId', async (req) => {
-    const { id, evidenceId } = evidenceParams.parse(req.params);
-    return toExecutionDto(await c.executions.removeEvidence.execute(id, evidenceId));
-  });
+  app.delete(
+    '/api/executions/:id/evidence/:evidenceId',
+    requires('executions:run'),
+    async (req) => {
+      const { id, evidenceId } = evidenceParams.parse(req.params);
+      return toExecutionDto(
+        await c.executions.removeEvidence.execute(id, evidenceId, actorOf(req)),
+      );
+    },
+  );
 
-  app.get('/api/executions/:id/evidence/:evidenceId', async (req, reply) => {
-    const { id, evidenceId } = evidenceParams.parse(req.params);
-    const file = await c.executions.getEvidence.execute(id, evidenceId);
-    return reply
-      .header('Content-Type', file.evidence.contentType)
-      .header('Content-Length', file.evidence.size)
-      .header('Content-Disposition', 'inline')
-      .header('X-Content-Type-Options', 'nosniff')
-      .header('Cache-Control', 'private, no-store')
-      .send(file.data);
-  });
+  app.get(
+    '/api/executions/:id/evidence/:evidenceId',
+    requires('executions:run'),
+    async (req, reply) => {
+      const { id, evidenceId } = evidenceParams.parse(req.params);
+      const file = await c.executions.getEvidence.execute(id, evidenceId, actorOf(req));
+      return reply
+        .header('Content-Type', file.evidence.contentType)
+        .header('Content-Length', file.evidence.size)
+        .header('Content-Disposition', 'inline')
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Cache-Control', 'private, no-store')
+        .send(file.data);
+    },
+  );
 
-  app.post('/api/executions/:id/complete', async (req) => {
+  app.post('/api/executions/:id/complete', requires('executions:run'), async (req) => {
     const { id } = idParams.parse(req.params);
     const options = completeExecutionSchema.parse(req.body ?? {});
-    return toExecutionDto(await c.executions.complete.execute(id, options));
+    return toExecutionDto(await c.executions.complete.execute(id, options, actorOf(req)));
   });
 
-  app.post('/api/executions/:id/abort', async (req) => {
+  app.post('/api/executions/:id/abort', requires('executions:run'), async (req) => {
     const { id } = idParams.parse(req.params);
     const { reason } = abortExecutionSchema.parse(req.body);
-    return toExecutionDto(await c.executions.abort.execute(id, reason));
+    return toExecutionDto(await c.executions.abort.execute(id, reason, actorOf(req)));
   });
 
   app.get(
     '/api/executions/:id/secrets/:key',
-    { config: { rateLimit: SENSITIVE_RATE_LIMIT } },
+    requires('executions:revealSecrets', { rateLimit: SENSITIVE_RATE_LIMIT }),
     async (req): Promise<SecretValueDto> => {
       const { id, key } = secretParams.parse(req.params);
-      return { key, value: await c.executions.revealSecret.execute(id, key) };
+      return { key, value: await c.executions.revealSecret.execute(id, key, actorOf(req)) };
     },
   );
 
-  app.get('/api/executions/:id/report.md', async (req, reply) => {
+  app.get('/api/executions/:id/report.md', requires('executions:run'), async (req, reply) => {
     const { id } = idParams.parse(req.params);
-    const { execution, markdown } = await c.executions.report.execute(id);
+    const { execution, markdown } = await c.executions.report.execute(id, actorOf(req));
     const s = execution.snapshotState;
     const date = s.startedAt.toISOString().slice(0, 10);
     const filename = `${s.asset.hostname}-${date}.md`.replace(/[^\w.-]/g, '_');
@@ -174,5 +194,24 @@ export function executionRoutes(app: FastifyInstance, c: Container) {
       .header('Content-Type', 'text/markdown; charset=utf-8')
       .header('Content-Disposition', `attachment; filename="${filename}"`)
       .send(markdown);
+  });
+
+  /* Lixeira e reabertura: Técnico Pleno e Administrador. */
+
+  app.delete('/api/executions/:id', requires('executions:delete'), async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    await c.executions.delete.execute(id, actorOf(req));
+    return reply.status(204).send();
+  });
+
+  app.post('/api/executions/:id/restore', requires('executions:delete'), async (req) => {
+    const { id } = idParams.parse(req.params);
+    return toExecutionDto(await c.executions.restore.execute(id, actorOf(req)));
+  });
+
+  app.post('/api/executions/:id/reopen', requires('executions:reopen'), async (req) => {
+    const { id } = idParams.parse(req.params);
+    const { reason } = reopenExecutionSchema.parse(req.body);
+    return toExecutionDto(await c.executions.reopen.execute(id, reason, actorOf(req)));
   });
 }
