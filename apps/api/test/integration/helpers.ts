@@ -1,8 +1,9 @@
 import { profileDocumentSchema, type ProfileDocument } from '@benchcheck/contracts';
 import type { FastifyInstance } from 'fastify';
-import { createContainer } from '../../src/container';
+import { createContainer, type Container } from '../../src/container';
 import { AesGcmSecretCipher } from '../../src/infrastructure/crypto/AesGcmSecretCipher';
 import { openDatabase, type AppDatabase } from '../../src/infrastructure/persistence/database';
+import type { PasswordHasher } from '../../src/application/ports';
 import type { WriteQueue } from '../../src/infrastructure/persistence/WriteQueue';
 import { uuidGenerator } from '../../src/infrastructure/system';
 import { buildApp, type BuildAppOptions } from '../../src/presentation/http/app';
@@ -22,10 +23,16 @@ export interface TestApp {
   app: FastifyInstance;
   db: AppDatabase;
   writes: WriteQueue;
+  container: Container;
+  /** Adianta o relógio do sistema (cada leitura do relógio já anda 1 segundo). */
+  advance(ms: number): void;
   close(): Promise<void>;
 }
 
-export async function createTestApp(options: BuildAppOptions = {}): Promise<TestApp> {
+export async function createTestApp(
+  options: BuildAppOptions = {},
+  deps: { hasher?: PasswordHasher } = {},
+): Promise<TestApp> {
   const { db, writes, close } = await openDatabase(':memory:');
   let tick = Date.parse('2026-01-01T10:00:00Z');
   const container = createContainer({
@@ -36,13 +43,17 @@ export async function createTestApp(options: BuildAppOptions = {}): Promise<Test
     ids: uuidGenerator,
     settings: { technicianName: 'Técnico Teste' },
     auth: { allowedEmailDomains: TEST_EMAIL_DOMAINS },
-    hasher: fastHasher,
+    hasher: deps.hasher ?? fastHasher,
   });
   const app = await buildApp(container, options);
   return {
     app,
     db,
     writes,
+    container,
+    advance: (ms) => {
+      tick += ms;
+    },
     close: async () => {
       await app.close();
       close();
