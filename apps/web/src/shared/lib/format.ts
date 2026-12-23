@@ -36,3 +36,10 @@ export const cn = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(' ');
 
 export const newId = () => crypto.randomUUID().slice(0, 8);
+
+/** Iniciais para o avatar: primeira letra do primeiro e do último nome. */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? [parts[0]![0], parts.at(-1)![0]] : [parts[0]?.[0]];
+  return letters.join('').toUpperCase() || '?';
+}
