@@ -80,7 +80,12 @@ Abra http://localhost:4317. Em produção, a API serve o frontend compilado.
 | `pnpm setup:key`               | Gera a `MASTER_KEY` (idempotente: nunca sobrescreve)          |
 | `pnpm db:seed`                 | Perfis de exemplo                                             |
 | `pnpm db:backup`               | Cópia consistente do SQLite em `backups/`                     |
+| `pnpm db:backup --remote`      | Backup do Turso (com as fotos) em `backups/`                  |
+| `pnpm db:push-remote`          | Envia o banco local para um banco vazio no Turso              |
+| `pnpm db:migrate`              | Aplica as migrations no banco configurado                     |
 | `pnpm db:generate`             | Gera uma migration após alterar `schema.ts`                   |
+| `pnpm user:create-admin`       | Cria o primeiro administrador (`--remote` para o Turso)       |
+| `pnpm build:vercel`            | Monta `.vercel/output` para o deploy no Vercel                |
 
 ---
 
@@ -164,10 +169,12 @@ Regras de conclusão:
 - O banco fica em `data/benchcheck.db` (SQLite). **Ele nunca vai para o Git**: está no `.gitignore` junto com `.env` e `backups/`.
 - Para versionar os perfis, use **Exportar YAML** no menu do perfil. O arquivo é legível e seguro para um repositório privado, porque segredos saem em branco. Depois de **Importar YAML**, preencha os segredos pela interface.
 - `pnpm db:backup` gera uma cópia consistente do banco, mesmo com o servidor rodando. Para restaurar, use a mesma `MASTER_KEY`.
+- Em produção (Vercel + Turso), rode `pnpm db:backup --remote` de vez em quando: o plano gratuito do Turso só guarda um dia de histórico. O passo a passo do deploy está em [docs/deploy.md](docs/deploy.md).
 
 ## Segurança
 
-- Uso **local e individual**: o servidor escuta só em `127.0.0.1` e não tem autenticação, por decisão de projeto ([ADR 0001](docs/adr/0001-stack-e-escopo.md)). Antes de expor na rede, adicione autenticação.
+- Login com contas criadas pelo administrador e permissões checadas no servidor ([ADR 0005](docs/adr/0005-controle-de-acesso.md)). Sem contas, só em localhost, o sistema abre no modo local, sem login.
+- Em produção roda no Vercel com banco no Turso e fotos no Vercel Blob privado ([ADR 0006](docs/adr/0006-hospedagem-vercel.md)).
 - Segredos são cifrados com AES-256-GCM (IV aleatório por valor, tag de integridade). Respostas comuns da API nunca incluem segredos.
 - As instruções são renderizadas por um parser próprio, sem HTML bruto, o que evita XSS.
 
