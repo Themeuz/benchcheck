@@ -1,8 +1,10 @@
 import type { ExecutionStatus, ExecutionSummaryDto } from '@benchcheck/contracts';
 import { useDeferredValue, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { errorMessage } from '../../shared/lib/api';
 import { formatDateTime, formatRelative } from '../../shared/lib/format';
-import { LinkButton } from '../../shared/ui/Button';
+import { Button, LinkButton } from '../../shared/ui/Button';
+import { CtaBand } from '../../shared/ui/CtaBand';
 import { Badge, EmptyState, ErrorNotice, PageLoader } from '../../shared/ui/Feedback';
 import { Segmented, TextField } from '../../shared/ui/Field';
 import { Group, LinkRow } from '../../shared/ui/Group';
@@ -23,9 +25,13 @@ export function ExecutionsPage() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const deferredSearch = useDeferredValue(search.trim());
+  // Filtro por empresa vem pelo endereço, para os links do perfil e do atendimento caírem aqui.
+  const [params, setParams] = useSearchParams();
+  const profileId = params.get('profileId') ?? undefined;
 
-  const running = useExecutions({ status: 'in_progress', limit: 50 });
+  const running = useExecutions({ status: 'in_progress', profileId, limit: 50 });
   const history = useExecutions({
+    profileId,
     search: deferredSearch || undefined,
     status: filter === 'all' ? undefined : filter,
     limit: 100,
@@ -35,16 +41,45 @@ export function ExecutionsPage() {
   if (running.isPending || profiles.isPending) return <PageLoader />;
   if (running.error) return <ErrorNotice message={errorMessage(running.error)} />;
 
+  const filteredProfile = profileId ? profiles.data?.find((p) => p.id === profileId) : undefined;
   const hasNothing =
-    running.data.length === 0 && !deferredSearch && filter === 'all' && history.data?.length === 0;
+    running.data.length === 0 &&
+    !profileId &&
+    !deferredSearch &&
+    filter === 'all' &&
+    history.data?.length === 0;
   const finished = (history.data ?? []).filter((e) => e.status !== 'in_progress');
 
   return (
     <div className="space-y-10">
-      <header>
-        <h1 className="title-large">Atendimentos</h1>
-        <p className="mt-1 text-ink-2">Máquinas em andamento e histórico de entregas.</p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="title-large">Atendimentos</h1>
+          <p className="mt-1 text-ink-2">Máquinas em andamento e histórico de entregas.</p>
+        </div>
+        <LinkButton
+          to={profileId ? `/executions/new?profileId=${profileId}` : '/executions/new'}
+          variant="primary"
+          icon="plus"
+        >
+          Novo atendimento
+        </LinkButton>
       </header>
+
+      {profileId && (
+        <div className="flex flex-wrap items-center gap-2 rounded-group bg-action-soft px-4 py-2.5 text-[14px]">
+          <span className="flex-1">
+            Mostrando só a empresa{' '}
+            <span className="font-semibold">{filteredProfile?.name ?? 'selecionada'}</span>
+          </span>
+          <LinkButton to={`/profiles/${profileId}`} variant="plain" size="sm">
+            Abrir perfil
+          </LinkButton>
+          <Button variant="plain" size="sm" icon="x" onClick={() => setParams({})}>
+            Mostrar todas
+          </Button>
+        </div>
+      )}
 
       {hasNothing ? (
         profiles.data?.length ? (
@@ -124,7 +159,9 @@ export function ExecutionsPage() {
               <p className="rounded-group bg-surface px-4 py-8 text-center text-ink-2 shadow-float">
                 {deferredSearch || filter !== 'all'
                   ? 'Nenhum atendimento encontrado com esses filtros.'
-                  : 'Os atendimentos finalizados aparecem aqui.'}
+                  : profileId
+                    ? 'Nenhum atendimento finalizado desta empresa.'
+                    : 'Os atendimentos finalizados aparecem aqui.'}
               </p>
             ) : (
               <Group>
@@ -147,6 +184,21 @@ export function ExecutionsPage() {
               </Group>
             )}
           </section>
+
+          <CtaBand
+            title="Mais uma máquina para conferir?"
+            description="O atendimento usa a versão publicada do perfil e fica salvo no histórico."
+            actions={
+              <LinkButton to="/executions/new" variant="primary" icon="plus">
+                Novo atendimento
+              </LinkButton>
+            }
+            links={[
+              { label: 'Painel', to: '/' },
+              { label: 'Perfis das empresas', to: '/profiles' },
+              { label: 'Comandos PowerShell e CMD', to: '/commands' },
+            ]}
+          />
         </>
       )}
     </div>
