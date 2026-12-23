@@ -1,4 +1,10 @@
-import type { CurrentUserDto, DashboardDto, ExecutionDto, ProfileDto } from '@benchcheck/contracts';
+import {
+  permissionSchema,
+  type CurrentUserDto,
+  type DashboardDto,
+  type ExecutionDto,
+  type ProfileDto,
+} from '@benchcheck/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, sampleDocument, type TestApp } from './helpers';
 
@@ -103,7 +109,7 @@ describe('Sessão', () => {
     expect(res.json<CurrentUserDto>()).toEqual({
       name: 'Técnico Teste',
       role: 'admin',
-      permissions: ['dashboard:view', 'executions:run', 'profiles:manage'],
+      permissions: permissionSchema.options,
     });
   });
 });
