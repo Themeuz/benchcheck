@@ -14,10 +14,11 @@ pnpm dev              # API :4317 + Web :5173 (proxy /api)
 pnpm build; pnpm start  # produção: API serve o frontend em :4317
 pnpm test             # Vitest: domínio (unit) + API (integração com SQLite em memória) + web
 pnpm typecheck; pnpm lint; pnpm format:check
+pnpm check:secrets    # procura segredos nos arquivos, no histórico do Git e no build do front
 pnpm db:generate      # gerar migration após alterar apps/api/src/infrastructure/persistence/schema.ts
 ```
 
-Antes de dizer que algo está pronto, rode `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+Antes de dizer que algo está pronto, rode `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm check:secrets`.
 
 ## Stack
 
@@ -55,7 +56,10 @@ Monorepo pnpm, TypeScript strict.
 - Variáveis `isSecret` são cifradas com AES-256-GCM pela `MASTER_KEY` do `.env`. Respostas comuns da API trazem `value: null`; a revelação é feita por endpoint explícito.
 - Segredos nunca entram em YAML exportado, relatórios ou logs.
 - Nunca commitar `.env`, `data/`, `backups/` nem `*.db`.
-- As instruções são renderizadas pelo parser próprio `shared/lib/richText.ts`, sem `dangerouslySetInnerHTML`.
+- As instruções são renderizadas pelo parser próprio `shared/lib/richText.ts`, sem `dangerouslySetInnerHTML` (o ESLint bloqueia).
+- `presentation/http/security.ts`: aceita só os `Host` de `ALLOWED_HOSTS` (mais localhost), recusa escrita com `Origin` de outro site, manda CSP e outros cabeçalhos em toda resposta, `no-store` na API e limite de requisições por IP (rotas de segredo, importação e upload têm limite menor). Sem CORS de propósito.
+- SQL só pelo Drizzle; o ESLint bloqueia `sql.raw` e o driver cru. Parâmetros de URL usam `routeId`; corpos de comando são `strictObject`.
+- O frontend não guarda token nem chave. O script de tema fica em `public/theme-init.js` para a CSP não liberar scripts inline.
 
 ## Convenções
 
@@ -65,7 +69,7 @@ Monorepo pnpm, TypeScript strict.
 
 ## Status (dez/2026)
 
-v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). Consulta de comandos PowerShell e CMD na barra lateral (`features/commands/catalog.ts`; o site só mostra e copia, nunca executa; "Script NNN" nos comentários indica o .ps1 de origem). 64 testes passando. O visual anterior está na tag Git `layout-original`. CI em `.github/workflows/ci.yml`.
+v0.1 funcional: CRUD de perfis, editor de checklist com condições, variáveis e segredos, publicação e versões, importação e exportação YAML, execução com gates e N/A, notas, conclusão, relatório para impressão ou PDF e download em Markdown, backup e seed. Painel com indicadores reais (`/api/dashboard`), barra lateral, tema claro/escuro/automático (tokens em `shared/styles/index.css`) e níveis de acesso preparados para login (`domain/access`, `/api/me`). Consulta de comandos PowerShell e CMD na barra lateral (`features/commands/catalog.ts`; o site só mostra e copia, nunca executa; "Script NNN" nos comentários indica o .ps1 de origem). 80 testes passando. Página 404 própria, CTAs e links internos entre perfil e atendimentos (`?profileId=`). O visual anterior está na tag Git `layout-original`. CI em `.github/workflows/ci.yml`.
 
 ## Próximos passos sugeridos
 
