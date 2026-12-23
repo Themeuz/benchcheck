@@ -41,16 +41,24 @@ const PATTERNS = [
   {
     name: 'senha em texto',
     re: /\b(password|passwd|senha)\s*[:=]\s*["'](?!\{\{)[^"'\s]{8,}["']/i,
+    // Testes da política de senha e do login precisam de senhas inventadas.
+    // Chaves e tokens continuam proibidos também nos testes.
+    allowInTests: true,
   },
 ];
+
+/** Arquivo de teste: pasta test/ ou nome *.test.ts / *.spec.ts. */
+const isTestFile = (file) => /(^|\/)test\/|\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
+const patternsFor = (file) =>
+  isTestFile(file) ? PATTERNS.filter((p) => !p.allowInTests) : PATTERNS;
 
 const findings = [];
 const report = (where, why) => findings.push(`${where}: ${why}`);
 
-function scanText(label, text) {
+function scanText(label, text, patterns = PATTERNS) {
   const lines = text.split('\n');
   lines.forEach((line, i) => {
-    for (const p of PATTERNS) if (p.re.test(line)) report(`${label}:${i + 1}`, p.name);
+    for (const p of patterns) if (p.re.test(line)) report(`${label}:${i + 1}`, p.name);
   });
 }
 
@@ -60,15 +68,17 @@ const git = (...args) =>
 // O próprio verificador cita os padrões; o lockfile só tem hashes de pacotes.
 const SKIP = new Set(['scripts/check-secrets.mjs', 'pnpm-lock.yaml']);
 
-// 1. Arquivos versionados
-const tracked = git('ls-files', '-z').split('\0').filter(Boolean);
+// 1. Arquivos versionados e os novos ainda não commitados (fora do .gitignore)
+const tracked = git('ls-files', '-z', '--cached', '--others', '--exclude-standard')
+  .split('\0')
+  .filter(Boolean);
 for (const file of tracked) {
   for (const f of FORBIDDEN_PATHS) if (f.re.test(file)) report(file, `${f.why} versionado`);
   if (SKIP.has(file)) continue;
   const abs = join(ROOT, file);
   if (!existsSync(abs) || statSync(abs).size > 2 * 1024 * 1024) continue;
   const text = readFileSync(abs, 'utf8');
-  if (!text.includes('\0')) scanText(file, text);
+  if (!text.includes('\0')) scanText(file, text, patternsFor(file));
 }
 
 // 2. Histórico: arquivos proibidos que já entraram e linhas adicionadas com segredo
@@ -84,7 +94,8 @@ if (withHistory) {
     if (line.startsWith('commit ')) commit = line.slice(7);
     else if (line.startsWith('+++ b/')) file = line.slice(6);
     else if (line.startsWith('+') && !line.startsWith('+++') && !SKIP.has(file)) {
-      for (const p of PATTERNS) if (p.re.test(line)) report(`histórico ${commit} ${file}`, p.name);
+      for (const p of patternsFor(file))
+        if (p.re.test(line)) report(`histórico ${commit} ${file}`, p.name);
     }
   }
 }
