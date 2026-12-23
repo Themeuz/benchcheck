@@ -1,6 +1,6 @@
 # ADR 0003: SQLite híbrido, snapshots e YAML para versionamento
 
-- **Status:** aceito
+- **Status:** aceito (o driver foi trocado pelo libSQL no [ADR 0004](0004-libsql-turso.md))
 - **Data:** 2026-11-19
 
 ## Contexto
