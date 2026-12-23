@@ -172,6 +172,9 @@ function Editor({ profile }: { profile: ProfileDto | null }) {
           </LinkButton>
           {profile && (
             <div className="flex items-center gap-2">
+              <LinkButton to={`/executions?profileId=${profile.id}`} variant="plain" size="sm">
+                Ver atendimentos
+              </LinkButton>
               {profile.version > 0 && profile.status === 'active' && (
                 <LinkButton
                   to={`/executions/new?profileId=${profile.id}`}
