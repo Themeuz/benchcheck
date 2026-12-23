@@ -7,6 +7,7 @@ import type {
   ExecutionStatus,
   ProfileSnapshot,
   RandomInt,
+  SessionRecord,
   UserAccount,
 } from '../domain';
 
@@ -118,4 +119,26 @@ export type SecureRandom = RandomInt;
 export interface AuthSettings {
   /** Domínios de e-mail aceitos nas contas (ALLOWED_EMAIL_DOMAINS). */
   readonly allowedEmailDomains: readonly string[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Sessões de login                                                     */
+/* ------------------------------------------------------------------ */
+
+export interface SessionRepository {
+  create(session: SessionRecord): Promise<void>;
+  findByTokenHash(tokenHash: string): Promise<SessionRecord | null>;
+  touch(tokenHash: string, at: Date): Promise<void>;
+  revoke(tokenHash: string, at: Date): Promise<void>;
+  /** Encerra todas as sessões abertas da pessoa (troca de senha, logout geral). */
+  revokeAllForUser(userId: string, at: Date): Promise<void>;
+  /** Limpeza: apaga as sessões que já expiraram ou foram encerradas antes de `before`. */
+  deleteStale(before: Date): Promise<void>;
+}
+
+/** Token de sessão aleatório e o hash dele (só o hash vai para o banco). */
+export interface SessionTokens {
+  issue(): { token: string; tokenHash: string };
+  /** Hash de um token recebido; formato inválido devolve null. */
+  hashOf(token: string): string | null;
 }
