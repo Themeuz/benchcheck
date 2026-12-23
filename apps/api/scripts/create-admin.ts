@@ -5,101 +5,23 @@
  *
  * Pede nome, e-mail e senha no terminal. A senha é digitada sem aparecer na tela e nunca
  * é aceita por argumento, variável de ambiente ou pipe (ficaria no histórico do shell).
- * Só funciona enquanto não houver administrador ativo. Funciona igual contra o Turso:
- * basta DATABASE_URL e TURSO_AUTH_TOKEN no .env.
+ * Só funciona enquanto não houver administrador ativo. Para criar no Turso (produção):
+ *
+ *   pnpm user:create-admin --remote
+ *
+ * O endereço e o token do Turso são perguntados na hora; o token não aparece na tela.
  */
-import { createInterface } from 'node:readline/promises';
 import { createContainer } from '../src/container';
 import { DomainError, validatePassword } from '../src/domain';
 import { loadConfig } from '../src/infrastructure/config/config';
 import { AesGcmSecretCipher } from '../src/infrastructure/crypto/AesGcmSecretCipher';
 import { openDatabase } from '../src/infrastructure/persistence/database';
 import { systemClock, uuidGenerator } from '../src/infrastructure/system';
+import { ask, askRemoteDatabase, HiddenInput, requireInteractiveTerminal } from './lib/terminal';
 
-if (!process.stdin.isTTY || !process.stdout.isTTY) {
-  console.error('Rode este comando num terminal interativo. A senha não é aceita por pipe.');
-  process.exit(1);
-}
-
-async function ask(question: string): Promise<string> {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    return (await rl.question(question)).trim();
-  } finally {
-    rl.close();
-  }
-}
-
-/**
- * Entrada sem eco para a fase de senha. O terminal fica em modo bruto do começo ao fim
- * dessa fase (tentativas e confirmação), então não existe intervalo em que o que for
- * digitado ou colado adiantado apareça na tela. Linhas adiantadas ficam na fila.
- * Backspace apaga, Ctrl+C cancela.
- */
-class HiddenInput {
-  private current = '';
-  private lastWasCR = false;
-  private readonly lines: string[] = [];
-  private waiter: ((line: string) => void) | null = null;
-
-  constructor() {
-    process.stdin.setRawMode(true);
-    process.stdin.setEncoding('utf8');
-    process.stdin.on('data', this.onData);
-    process.stdin.resume();
-  }
-
-  ask(question: string): Promise<string> {
-    process.stdout.write(question);
-    return new Promise((resolve) => {
-      this.waiter = (line) => {
-        process.stdout.write('\n');
-        resolve(line);
-      };
-      this.flush();
-    });
-  }
-
-  close(): void {
-    process.stdin.off('data', this.onData);
-    process.stdin.setRawMode(false);
-    process.stdin.pause();
-    this.current = '';
-    this.lines.length = 0;
-  }
-
-  private readonly onData = (chunk: string) => {
-    for (const ch of chunk) {
-      if (ch === '\u0003') {
-        this.close();
-        process.stdout.write('\nCancelado.\n');
-        process.exit(130);
-      }
-      if (ch === '\n' && this.lastWasCR) {
-        this.lastWasCR = false; // \r\n conta como um Enter só
-        continue;
-      }
-      this.lastWasCR = ch === '\r';
-      if (ch === '\r' || ch === '\n') {
-        this.lines.push(this.current);
-        this.current = '';
-      } else if (ch === '\u007f' || ch === '\b') {
-        this.current = [...this.current].slice(0, -1).join('');
-      } else if (ch >= ' ') {
-        this.current += ch;
-      }
-    }
-    this.flush();
-  };
-
-  private flush(): void {
-    if (this.waiter && this.lines.length > 0) {
-      const deliver = this.waiter;
-      this.waiter = null;
-      deliver(this.lines.shift()!);
-    }
-  }
-}
+requireInteractiveTerminal();
+// Com --remote, cria o administrador direto no Turso (endereço e token perguntados na hora).
+const remote = process.argv.includes('--remote');
 
 const config = loadConfig();
 if (config.allowedEmailDomains.length === 0) {
@@ -110,10 +32,10 @@ if (config.allowedEmailDomains.length === 0) {
   process.exit(1);
 }
 
-const { db, writes, close } = await openDatabase({
-  url: config.databaseUrl,
-  authToken: config.databaseAuthToken,
-});
+const target = remote
+  ? await askRemoteDatabase()
+  : { url: config.databaseUrl, authToken: config.databaseAuthToken };
+const { db, writes, close } = await openDatabase(target);
 const c = createContainer({
   db,
   writes,
