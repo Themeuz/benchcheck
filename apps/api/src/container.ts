@@ -9,11 +9,13 @@ import type {
   IdGenerator,
   PasswordHasher,
 } from './application/ports';
-import { GetCurrentUser } from './application/session/SessionUseCases';
+import { ResolveActor } from './application/auth/Actor';
 import { CreateFirstAdmin } from './application/users/CreateFirstAdmin';
+import * as Users from './application/users/UserAdminUseCases';
 import type { SecretCipher } from './infrastructure/crypto/AesGcmSecretCipher';
 import { RandomSessionTokens } from './infrastructure/crypto/RandomSessionTokens';
 import { ScryptPasswordHasher } from './infrastructure/crypto/ScryptPasswordHasher';
+import { secureRandom } from './infrastructure/system';
 import { YamlProfileSerializer } from './infrastructure/io/YamlProfileSerializer';
 import type { AppDatabase } from './infrastructure/persistence/database';
 import { DrizzleExecutionRepository } from './infrastructure/persistence/repositories/DrizzleExecutionRepository';
@@ -56,7 +58,9 @@ export function createContainer({
   const audit = new DrizzleAuditLog(db, writes);
   const sessions = new DrizzleSessionRepository(db, writes);
   const authDeps = { users, sessions, tokens: new RandomSessionTokens(), hasher, audit, clock };
-  const deps = { profiles, executions, clock, ids, settings, reports };
+  const resolveSession = new Auth.ResolveSession(authDeps);
+  const userDeps = { users, sessions, hasher, audit, clock, ids, random: secureRandom, auth };
+  const deps = { profiles, executions, clock, ids, settings, reports, audit };
 
   return {
     yaml: new YamlProfileSerializer(),
@@ -85,18 +89,28 @@ export function createContainer({
       list: new Exec.ListExecutions(deps),
       revealSecret: new Exec.RevealExecutionSecret(deps),
       report: new Exec.GetExecutionReport(deps),
+      delete: new Exec.DeleteExecution(deps),
+      restore: new Exec.RestoreExecution(deps),
+      reopen: new Exec.ReopenExecution(deps),
     },
     dashboard: { get: new GetDashboard(deps) },
-    session: { currentUser: new GetCurrentUser(deps) },
     auth: {
       login: new Auth.Login(authDeps),
-      resolve: new Auth.ResolveSession(authDeps),
+      resolve: resolveSession,
+      resolveActor: new ResolveActor({ users, settings, auth, resolveSession }),
       logout: new Auth.Logout(authDeps),
       changePassword: new Auth.ChangeOwnPassword(authDeps),
     },
     users: {
       createFirstAdmin: new CreateFirstAdmin({ users, hasher, audit, clock, ids, auth }),
+      list: new Users.ListUsers(userDeps),
+      create: new Users.CreateUser(userDeps),
+      update: new Users.UpdateUser(userDeps),
+      setActive: new Users.SetUserActive(userDeps),
+      resetPassword: new Users.ResetUserPassword(userDeps),
+      revokeSessions: new Users.RevokeUserSessions(userDeps),
     },
+    audit: { list: new Users.ListAudit(userDeps) },
   };
 }
 
