@@ -83,6 +83,7 @@ export default tseslint.config(
                 'fastify',
                 'drizzle-orm*',
                 'better-sqlite3',
+                '@libsql/*',
                 'zod',
                 '@benchcheck/*',
                 'node:*',
@@ -106,7 +107,7 @@ export default tseslint.config(
               message: 'application depende apenas de domain e de suas próprias ports.',
             },
             {
-              group: ['fastify', 'drizzle-orm*', 'better-sqlite3'],
+              group: ['fastify', 'drizzle-orm*', 'better-sqlite3', '@libsql/*'],
               message: 'application não conhece frameworks.',
             },
           ],
