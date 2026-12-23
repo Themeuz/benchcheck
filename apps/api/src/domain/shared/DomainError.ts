@@ -1,4 +1,5 @@
-export type DomainErrorCode = 'VALIDATION' | 'NOT_FOUND' | 'CONFLICT' | 'RULE_VIOLATION';
+export type DomainErrorCode =
+  'VALIDATION' | 'NOT_FOUND' | 'CONFLICT' | 'RULE_VIOLATION' | 'FORBIDDEN';
 
 export interface ValidationIssue {
   path: string;
@@ -36,5 +37,9 @@ export class DomainError extends Error {
 
   static conflict(message: string): DomainError {
     return new DomainError('CONFLICT', message);
+  }
+
+  static forbidden(message = 'Seu cargo não permite esta ação.'): DomainError {
+    return new DomainError('FORBIDDEN', message);
   }
 }
