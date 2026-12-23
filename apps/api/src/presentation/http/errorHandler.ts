@@ -36,6 +36,10 @@ export function errorHandler(
   }
 
   const status = (error as FastifyError).statusCode;
+  if (status === 429) {
+    const body: ApiErrorDto = { error: { code: 'RATE_LIMITED', message: error.message } };
+    return reply.status(429).send(body);
+  }
   if (status && status < 500) {
     const body: ApiErrorDto = { error: { code: 'VALIDATION', message: error.message } };
     return reply.status(status).send(body);

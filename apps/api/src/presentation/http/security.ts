@@ -1,16 +1,25 @@
 import type { ApiErrorDto } from '@benchcheck/contracts';
+import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 export interface SecurityOptions {
   /** Nomes aceitos no cabeçalho Host (sem porta). Barra DNS rebinding e origens estranhas. */
   allowedHosts: readonly string[];
+  /** Limite geral por IP na janela. */
+  rateLimitMax: number;
+  rateLimitWindowMs: number;
 }
 
 export const DEFAULT_ALLOWED_HOSTS = ['localhost', '127.0.0.1', '::1'] as const;
 
 export const defaultSecurity: SecurityOptions = {
   allowedHosts: DEFAULT_ALLOWED_HOSTS,
+  rateLimitMax: 600,
+  rateLimitWindowMs: 60_000,
 };
+
+/** Limite extra para rotas que revelam segredos, importam arquivos ou recebem upload. */
+export const SENSITIVE_RATE_LIMIT = { max: 30, timeWindow: 60_000 } as const;
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -90,5 +99,17 @@ export async function registerSecurity(app: FastifyInstance, options: SecurityOp
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) reply.header(name, value);
     if (req.url.startsWith('/api/')) reply.header('cache-control', 'no-store');
     return payload;
+  });
+
+  // 3. Limite de requisições por IP (o IP real vem do proxy só com TRUST_PROXY=true).
+  await app.register(rateLimit, {
+    global: true,
+    max: options.rateLimitMax,
+    timeWindow: options.rateLimitWindowMs,
+    errorResponseBuilder: (_req, ctx) =>
+      Object.assign(new Error('Muitas requisições. Aguarde um pouco e tente de novo.'), {
+        statusCode: ctx.statusCode,
+        retryAfterSeconds: Math.ceil(ctx.ttl / 1000),
+      }),
   });
 }
