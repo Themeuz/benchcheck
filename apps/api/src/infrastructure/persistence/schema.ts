@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { blob, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  blob,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+  type AnySQLiteColumn,
+} from 'drizzle-orm/sqlite-core';
 
 /*
  * Modelo híbrido: tabelas relacionais para o que é consultado/filtrado e
@@ -117,11 +126,17 @@ export const executions = sqliteTable(
     abortReason: text('abort_reason'),
     startedAt: timestamp('started_at').notNull(),
     finishedAt: timestamp('finished_at'),
+    /** Conta que abriu o atendimento (nulo nos atendimentos de antes do login). */
+    createdBy: text('created_by').references((): AnySQLiteColumn => users.id),
+    /** Exclusão reversível: o atendimento some das listas, mas continua no banco. */
+    deletedAt: timestamp('deleted_at'),
+    deletedBy: text('deleted_by').references((): AnySQLiteColumn => users.id),
   },
   (t) => [
     index('executions_by_profile').on(t.profileId),
     index('executions_by_status').on(t.status),
     index('executions_by_hostname').on(t.hostname),
+    index('executions_by_deleted').on(t.deletedAt),
   ],
 );
 
@@ -184,9 +199,80 @@ export const executionEvents = sqliteTable(
     type: text('type').notNull(),
     itemId: text('item_id'),
     detail: text('detail'),
+    /** Quem fez a ação (nulo nos eventos de antes do login). */
+    actorId: text('actor_id').references((): AnySQLiteColumn => users.id),
     at: timestamp('at')
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
   },
   (t) => [primaryKey({ columns: [t.executionId, t.seq] })],
+);
+
+/* ------------------------------------------------------------------ */
+/* Contas, sessões e auditoria                                          */
+/* ------------------------------------------------------------------ */
+
+/** Contas criadas pelo administrador. Nunca são apagadas, só desativadas. */
+export const users = sqliteTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    /** Sempre minúsculo (normalizado no domínio). */
+    email: text('email').notNull(),
+    name: text('name').notNull(),
+    role: text('role', { enum: ['junior', 'pleno', 'admin'] }).notNull(),
+    status: text('status', { enum: ['active', 'disabled'] }).notNull(),
+    /** scrypt com sal próprio; a senha nunca é gravada. */
+    passwordHash: text('password_hash').notNull(),
+    mustChangePassword: integer('must_change_password', { mode: 'boolean' }).notNull(),
+    failedLoginAttempts: integer('failed_login_attempts').notNull().default(0),
+    lockedUntil: timestamp('locked_until'),
+    sessionsValidAfter: timestamp('sessions_valid_after').notNull(),
+    lastLoginAt: timestamp('last_login_at'),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull(),
+  },
+  (t) => [uniqueIndex('users_email_unique').on(t.email), index('users_by_role').on(t.role)],
+);
+
+/**
+ * Sessões de login. O navegador guarda só o token num cookie HttpOnly;
+ * aqui fica o hash SHA-256 dele, então vazar o banco não entrega sessões válidas.
+ */
+export const sessions = sqliteTable(
+  'sessions',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at').notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+    lastSeenAt: timestamp('last_seen_at').notNull(),
+    revokedAt: timestamp('revoked_at'),
+    /** Navegador, só para a pessoa reconhecer a sessão (cortado em 200 caracteres). */
+    userAgent: text('user_agent'),
+  },
+  (t) => [index('sessions_by_user').on(t.userId), index('sessions_by_expiry').on(t.expiresAt)],
+);
+
+/** Trilha de auditoria das ações administrativas e de login: só recebe linhas novas. */
+export const auditLog = sqliteTable(
+  'audit_log',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    at: timestamp('at').notNull(),
+    /** Quem fez a ação; nulo quando foi o sistema ou o terminal (primeiro administrador). */
+    actorId: text('actor_id').references(() => users.id),
+    action: text('action').notNull(),
+    targetType: text('target_type').notNull(),
+    targetId: text('target_id'),
+    /** JSON com detalhes. Nunca guarda senha, token ou segredo. */
+    detail: text('detail'),
+  },
+  (t) => [
+    index('audit_by_time').on(t.at),
+    index('audit_by_actor').on(t.actorId),
+    index('audit_by_target').on(t.targetType, t.targetId),
+  ],
 );
