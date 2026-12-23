@@ -22,6 +22,11 @@ export interface DatabaseTarget {
   url: string;
   /** Token do Turso. Só para banco remoto; vem do .env, nunca do código. */
   authToken?: string;
+  /**
+   * Aplica as migrations pendentes ao abrir (padrão). No Vercel fica desligado: elas rodam
+   * uma vez no build (`pnpm db:migrate`), não em cada instância nova da função.
+   */
+  migrate?: boolean;
 }
 
 export interface DatabaseHandle {
@@ -45,7 +50,11 @@ export function resolveDatabaseUrl(url: string): string {
  * O mesmo código atende o arquivo local e o Turso: só muda a URL.
  */
 export async function openDatabase(target: DatabaseTarget | string): Promise<DatabaseHandle> {
-  const { url, authToken } = typeof target === 'string' ? { url: target } : target;
+  const {
+    url,
+    authToken,
+    migrate: runMigrations = true,
+  } = typeof target === 'string' ? { url: target } : target;
   const resolved = resolveDatabaseUrl(url);
   const local = resolved.startsWith('file:');
 
@@ -66,7 +75,7 @@ export async function openDatabase(target: DatabaseTarget | string): Promise<Dat
     const fk = await client.execute('PRAGMA foreign_keys');
     if (Number(fk.rows[0]?.[0]) !== 1) await client.execute('PRAGMA foreign_keys = ON');
     const db = drizzle(client, { schema });
-    await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+    if (runMigrations) await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
     return { db, writes: new WriteQueue(), close: () => client.close() };
   } catch (error) {
     client.close();

@@ -1,37 +1,9 @@
-import { createContainer } from './container';
 import { loadConfig } from './infrastructure/config/config';
-import { AesGcmSecretCipher } from './infrastructure/crypto/AesGcmSecretCipher';
-import { openDatabase } from './infrastructure/persistence/database';
-import { systemClock, uuidGenerator } from './infrastructure/system';
-import { buildApp } from './presentation/http/app';
+import { createServer } from './server';
 
 async function main() {
   const config = loadConfig();
-  const { db, writes, close } = await openDatabase({
-    url: config.databaseUrl,
-    authToken: config.databaseAuthToken,
-  });
-
-  const container = createContainer({
-    db,
-    writes,
-    cipher: new AesGcmSecretCipher(config.masterKey),
-    clock: systemClock,
-    ids: uuidGenerator,
-    settings: { technicianName: config.technicianName },
-    auth: {
-      allowedEmailDomains: config.allowedEmailDomains,
-      localModeWithoutAccounts: config.localModeWithoutAccounts,
-    },
-  });
-
-  const app = await buildApp(container, {
-    logger: true,
-    webDistPath: config.isProduction ? config.webDistPath : undefined,
-    security: { allowedHosts: config.allowedHosts },
-    trustProxy: config.trustProxy,
-    secureCookies: config.secureCookies,
-  });
+  const { app, close } = await createServer(config, { serveWeb: config.isProduction });
 
   const shutdown = async () => {
     await app.close();
