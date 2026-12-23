@@ -10,3 +10,4 @@ export * from './execution/ExecutionLog';
 export * from './dashboard/DashboardStats';
 export * from './access/Access';
 export * from './access/PasswordPolicy';
+export * from './access/TemporaryPassword';
