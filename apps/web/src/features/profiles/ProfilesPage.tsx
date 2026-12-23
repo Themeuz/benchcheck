@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { errorMessage } from '../../shared/lib/api';
 import { formatRelative, plural } from '../../shared/lib/format';
 import { Button, LinkButton } from '../../shared/ui/Button';
+import { CtaBand } from '../../shared/ui/CtaBand';
 import { Badge, EmptyState, ErrorNotice, PageLoader } from '../../shared/ui/Feedback';
 import { Segmented } from '../../shared/ui/Field';
 import { Group, LinkRow } from '../../shared/ui/Group';
@@ -114,6 +115,28 @@ export function ProfilesPage() {
           ))}
           {data.length === 0 && <p className="px-4 py-6 text-center text-ink-2">Nenhum perfil.</p>}
         </Group>
+      )}
+
+      {data && data.length > 0 && (
+        <CtaBand
+          title="Perfil pronto? Hora da bancada"
+          description="Só perfis publicados aparecem na hora de iniciar um atendimento."
+          actions={
+            <>
+              <LinkButton to="/executions/new" variant="primary" icon="play">
+                Iniciar atendimento
+              </LinkButton>
+              <LinkButton to="/profiles/new" icon="plus">
+                Adicionar perfil
+              </LinkButton>
+            </>
+          }
+          links={[
+            { label: 'Painel', to: '/' },
+            { label: 'Histórico de atendimentos', to: '/executions' },
+            { label: 'Comandos PowerShell e CMD', to: '/commands' },
+          ]}
+        />
       )}
     </div>
   );
