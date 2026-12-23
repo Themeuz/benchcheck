@@ -1,11 +1,12 @@
 import { userRoleLabels } from '@benchcheck/contracts';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Link, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { commandShells, defaultCommandsPath, topicPath } from '../features/commands/catalog';
 import { useExecutions } from '../features/executions/api';
-import { useCurrentUser } from '../features/session/api';
-import { cn } from '../shared/lib/format';
+import { useCurrentUser, useLogout } from '../features/session/api';
+import { cn, initials } from '../shared/lib/format';
 import { useTheme, type ThemePreference } from '../shared/lib/theme';
+import { Brand } from '../shared/ui/Brand';
 import { Button, LinkButton } from '../shared/ui/Button';
 import { Icon, type IconName } from '../shared/ui/Icon';
 import { navItems } from './navigation';
@@ -95,22 +96,6 @@ export function Layout() {
         </main>
       </div>
     </div>
-  );
-}
-
-function Brand() {
-  return (
-    <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg">
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className="size-7 shrink-0">
-        <rect width="32" height="32" rx="8" fill="var(--color-action)" />
-        <g stroke="var(--color-on-action)" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="16" cy="16" r="9" strokeOpacity=".35" strokeWidth="3" />
-          <path d="M16 7a9 9 0 0 1 9 9" strokeWidth="3" />
-          <path d="m12 16.5 2.6 2.6L20 13.7" strokeWidth="2.4" />
-        </g>
-      </svg>
-      <span className="truncate text-[16px] font-semibold tracking-[-0.02em]">BenchCheck</span>
-    </Link>
   );
 }
 
@@ -210,26 +195,75 @@ function SidebarContent({
 
       <div className="space-y-1 pt-3">
         <ThemeSwitch collapsed={collapsed} />
-        {me.data && (
-          <div
-            className={cn(
-              'flex items-center gap-3 rounded-control p-2',
-              collapsed && 'justify-center px-0',
-            )}
-            title={collapsed ? `${me.data.name}, ${userRoleLabels[me.data.role]}` : undefined}
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-[13px] font-semibold text-action">
-              {initials(me.data.name)}
-            </span>
-            {!collapsed && (
-              <div className="min-w-0">
-                <p className="truncate text-[14px] leading-tight font-medium">{me.data.name}</p>
-                <p className="truncate text-[12px] text-ink-2">{userRoleLabels[me.data.role]}</p>
-              </div>
-            )}
+        {me.data && <AccountBlock collapsed={collapsed} onNavigate={onNavigate} />}
+      </div>
+    </div>
+  );
+}
+
+/** Quem está usando, com trocar senha e sair. No modo local, avisa que não há login. */
+function AccountBlock({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+  const me = useCurrentUser();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  if (!me.data) return null;
+  const { name, role, mode } = me.data;
+  const local = mode === 'local';
+  const leave = () =>
+    logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) });
+
+  return (
+    <div className="border-t border-hairline pt-2">
+      <div
+        className={cn(
+          'flex items-center gap-3 rounded-control p-2',
+          collapsed && 'justify-center px-0',
+        )}
+        title={collapsed ? `${name}, ${userRoleLabels[role]}` : undefined}
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-[13px] font-semibold text-action">
+          {initials(name)}
+        </span>
+        {!collapsed && (
+          <div className="min-w-0">
+            <p className="truncate text-[14px] leading-tight font-medium">{name}</p>
+            <p className="truncate text-[12px] text-ink-2">
+              {local ? 'Modo local, sem login' : userRoleLabels[role]}
+            </p>
           </div>
         )}
       </div>
+      {local ? (
+        !collapsed && (
+          <p className="footnote px-2 pb-1">
+            Enquanto nenhuma conta existir, o sistema abre sem login neste computador.
+          </p>
+        )
+      ) : (
+        <div className={cn('flex gap-1', collapsed ? 'flex-col items-center' : 'px-1')}>
+          <Link
+            to="/account/password"
+            onClick={onNavigate}
+            title="Trocar senha"
+            aria-label={collapsed ? 'Trocar senha' : undefined}
+            className={cn(navLinkClass(false, collapsed), collapsed ? 'w-9' : 'flex-1 px-2')}
+          >
+            <Icon name="key" size={16} />
+            {!collapsed && <span className="truncate">Trocar senha</span>}
+          </Link>
+          <button
+            type="button"
+            onClick={leave}
+            disabled={logout.isPending}
+            title="Sair"
+            aria-label={collapsed ? 'Sair' : undefined}
+            className={cn(navLinkClass(false, collapsed), collapsed ? 'w-9' : 'px-2')}
+          >
+            <Icon name="arrowUp" size={16} className="rotate-90" />
+            {!collapsed && <span>Sair</span>}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -397,10 +431,4 @@ function ThemeSwitch({ collapsed }: { collapsed: boolean }) {
       </div>
     </div>
   );
-}
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? [parts[0]![0], parts.at(-1)![0]] : [parts[0]?.[0]];
-  return letters.join('').toUpperCase() || '?';
 }
