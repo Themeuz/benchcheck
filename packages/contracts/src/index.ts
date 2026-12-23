@@ -7,7 +7,14 @@ export * from './session.labels';
 /** Formato padrão de erro devolvido pela API. */
 export interface ApiErrorDto {
   error: {
-    code: 'VALIDATION' | 'NOT_FOUND' | 'CONFLICT' | 'RULE_VIOLATION' | 'INTERNAL';
+    code:
+      | 'VALIDATION'
+      | 'NOT_FOUND'
+      | 'CONFLICT'
+      | 'RULE_VIOLATION'
+      | 'FORBIDDEN'
+      | 'RATE_LIMITED'
+      | 'INTERNAL';
     message: string;
     details?: unknown;
   };
