@@ -1,6 +1,7 @@
-import { DomainError, ExecutionLog, type Asset, type ExecutionEvidence } from '../../domain';
+import { can, DomainError, ExecutionLog, type Asset, type ExecutionEvidence } from '../../domain';
+import type { Actor } from '../auth/Actor';
 import type {
-  AppSettings,
+  AuditLog,
   Clock,
   EvidenceChange,
   ExecutionFilter,
@@ -16,14 +17,23 @@ interface Deps {
   executions: ExecutionRepository;
   clock: Clock;
   ids: IdGenerator;
-  settings: AppSettings;
   reports: ReportRenderer;
+  audit: AuditLog;
 }
 
-async function loadExecution(executions: ExecutionRepository, id: string): Promise<ExecutionLog> {
+/**
+ * Carrega o atendimento já marcado com quem age. A lixeira só existe para quem pode
+ * excluir: para os demais, um atendimento excluído simplesmente não é encontrado.
+ */
+async function loadExecution(
+  executions: ExecutionRepository,
+  id: string,
+  actor: Actor,
+): Promise<ExecutionLog> {
   const execution = await executions.findById(id);
-  if (!execution) throw DomainError.notFound('Atendimento', id);
-  return execution;
+  if (!execution || (execution.isDeleted && !can(actor.role, 'executions:delete')))
+    throw DomainError.notFound('Atendimento', id);
+  return execution.actingAs(actor.id);
 }
 
 export type ItemCommand =
@@ -35,11 +45,9 @@ export type ItemCommand =
 /* ------------------------------------------------------------------ */
 
 export class StartExecution {
-  constructor(
-    private readonly deps: Pick<Deps, 'profiles' | 'executions' | 'clock' | 'ids' | 'settings'>,
-  ) {}
+  constructor(private readonly deps: Pick<Deps, 'profiles' | 'executions' | 'clock' | 'ids'>) {}
 
-  async execute(profileId: string, asset: Asset): Promise<ExecutionLog> {
+  async execute(profileId: string, asset: Asset, actor: Actor): Promise<ExecutionLog> {
     const profile = await this.deps.profiles.findById(profileId);
     if (!profile) throw DomainError.notFound('Perfil', profileId);
     if (profile.status === 'archived')
@@ -52,7 +60,8 @@ export class StartExecution {
       id: this.deps.ids.next(),
       snapshot,
       asset,
-      technician: this.deps.settings.technicianName,
+      technician: actor.name,
+      createdBy: actor.id,
       now: this.deps.clock.now(),
     });
     await this.deps.executions.save(execution);
@@ -63,8 +72,13 @@ export class StartExecution {
 export class UpdateExecutionItem {
   constructor(private readonly deps: Pick<Deps, 'executions' | 'clock'>) {}
 
-  async execute(executionId: string, itemId: string, command: ItemCommand): Promise<ExecutionLog> {
-    const execution = await loadExecution(this.deps.executions, executionId);
+  async execute(
+    executionId: string,
+    itemId: string,
+    command: ItemCommand,
+    actor: Actor,
+  ): Promise<ExecutionLog> {
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
     const now = this.deps.clock.now();
     switch (command.action) {
       case 'check':
@@ -88,8 +102,13 @@ export class UpdateExecutionItem {
 export class AddExecutionNote {
   constructor(private readonly deps: Pick<Deps, 'executions' | 'clock' | 'ids'>) {}
 
-  async execute(executionId: string, text: string, itemId: string | null): Promise<ExecutionLog> {
-    const execution = await loadExecution(this.deps.executions, executionId);
+  async execute(
+    executionId: string,
+    text: string,
+    itemId: string | null,
+    actor: Actor,
+  ): Promise<ExecutionLog> {
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
     execution.addNote(this.deps.ids.next(), text, itemId, this.deps.clock.now());
     await this.deps.executions.save(execution);
     return execution;
@@ -107,8 +126,9 @@ export class AddExecutionEvidence {
       contentType: ExecutionEvidence['contentType'];
       data: Uint8Array;
     },
+    actor: Actor,
   ): Promise<ExecutionLog> {
-    const execution = await loadExecution(this.deps.executions, executionId);
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
     const id = this.deps.ids.next();
     const now = this.deps.clock.now();
     const evidenceChange: EvidenceChange = { kind: 'add', id, data: file.data };
@@ -131,8 +151,8 @@ export class AddExecutionEvidence {
 export class RemoveExecutionEvidence {
   constructor(private readonly deps: Pick<Deps, 'executions' | 'clock'>) {}
 
-  async execute(executionId: string, evidenceId: string): Promise<ExecutionLog> {
-    const execution = await loadExecution(this.deps.executions, executionId);
+  async execute(executionId: string, evidenceId: string, actor: Actor): Promise<ExecutionLog> {
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
     execution.removeEvidence(evidenceId, this.deps.clock.now());
     await this.deps.executions.save(execution, { kind: 'remove', id: evidenceId });
     return execution;
@@ -142,7 +162,8 @@ export class RemoveExecutionEvidence {
 export class GetExecutionEvidence {
   constructor(private readonly deps: Pick<Deps, 'executions'>) {}
 
-  async execute(executionId: string, evidenceId: string) {
+  async execute(executionId: string, evidenceId: string, actor: Actor) {
+    await loadExecution(this.deps.executions, executionId, actor);
     const file = await this.deps.executions.findEvidence(executionId, evidenceId);
     if (!file) throw DomainError.notFound('Evidência', evidenceId);
     return file;
@@ -155,8 +176,9 @@ export class CompleteExecution {
   async execute(
     executionId: string,
     options: { acknowledgePending: boolean; closingNote: string },
+    actor: Actor,
   ): Promise<ExecutionLog> {
-    const execution = await loadExecution(this.deps.executions, executionId);
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
     execution.complete(options, this.deps.clock.now());
     await this.deps.executions.save(execution);
     return execution;
@@ -166,8 +188,8 @@ export class CompleteExecution {
 export class AbortExecution {
   constructor(private readonly deps: Pick<Deps, 'executions' | 'clock'>) {}
 
-  async execute(executionId: string, reason: string): Promise<ExecutionLog> {
-    const execution = await loadExecution(this.deps.executions, executionId);
+  async execute(executionId: string, reason: string, actor: Actor): Promise<ExecutionLog> {
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
     execution.abort(reason, this.deps.clock.now());
     await this.deps.executions.save(execution);
     return execution;
@@ -176,22 +198,24 @@ export class AbortExecution {
 
 export class GetExecution {
   constructor(private readonly deps: Pick<Deps, 'executions'>) {}
-  execute(id: string): Promise<ExecutionLog> {
-    return loadExecution(this.deps.executions, id);
+  execute(id: string, actor: Actor): Promise<ExecutionLog> {
+    return loadExecution(this.deps.executions, id, actor);
   }
 }
 
 export class ListExecutions {
   constructor(private readonly deps: Pick<Deps, 'executions'>) {}
-  execute(filter: ExecutionFilter): Promise<ExecutionSummary[]> {
+  execute(filter: ExecutionFilter, actor: Actor): Promise<ExecutionSummary[]> {
+    if (filter.deleted && !can(actor.role, 'executions:delete'))
+      throw DomainError.forbidden('Seu cargo não permite ver a lixeira.');
     return this.deps.executions.listSummaries(filter);
   }
 }
 
 export class RevealExecutionSecret {
   constructor(private readonly deps: Pick<Deps, 'executions'>) {}
-  async execute(executionId: string, key: string): Promise<string> {
-    const execution = await loadExecution(this.deps.executions, executionId);
+  async execute(executionId: string, key: string, actor: Actor): Promise<string> {
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
     const variable = execution.snapshotState.snapshot.variables.find((v) => v.key === key);
     if (!variable) throw DomainError.notFound('Variável', key);
     return variable.value;
@@ -200,8 +224,70 @@ export class RevealExecutionSecret {
 
 export class GetExecutionReport {
   constructor(private readonly deps: Pick<Deps, 'executions' | 'reports'>) {}
-  async execute(executionId: string): Promise<{ execution: ExecutionLog; markdown: string }> {
-    const execution = await loadExecution(this.deps.executions, executionId);
+  async execute(
+    executionId: string,
+    actor: Actor,
+  ): Promise<{ execution: ExecutionLog; markdown: string }> {
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
     return { execution, markdown: this.deps.reports.render(execution) };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Lixeira e reabertura (Técnico Pleno e Administrador)                */
+/* ------------------------------------------------------------------ */
+
+async function auditExecution(
+  audit: AuditLog,
+  actor: Actor,
+  action: string,
+  executionId: string,
+  at: Date,
+  detail?: Record<string, unknown>,
+) {
+  await audit.append(
+    { actorId: actor.id, action, targetType: 'execution', targetId: executionId, detail },
+    at,
+  );
+}
+
+export class DeleteExecution {
+  constructor(private readonly deps: Pick<Deps, 'executions' | 'clock' | 'audit'>) {}
+
+  async execute(executionId: string, actor: Actor): Promise<void> {
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
+    const now = this.deps.clock.now();
+    execution.softDelete(now);
+    await this.deps.executions.save(execution);
+    await auditExecution(this.deps.audit, actor, 'execution.deleted', executionId, now);
+  }
+}
+
+export class RestoreExecution {
+  constructor(private readonly deps: Pick<Deps, 'executions' | 'clock' | 'audit'>) {}
+
+  async execute(executionId: string, actor: Actor): Promise<ExecutionLog> {
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
+    const now = this.deps.clock.now();
+    execution.undelete(now);
+    await this.deps.executions.save(execution);
+    await auditExecution(this.deps.audit, actor, 'execution.restored', executionId, now);
+    return execution;
+  }
+}
+
+export class ReopenExecution {
+  constructor(private readonly deps: Pick<Deps, 'executions' | 'clock' | 'audit'>) {}
+
+  async execute(executionId: string, reason: string, actor: Actor): Promise<ExecutionLog> {
+    const execution = await loadExecution(this.deps.executions, executionId, actor);
+    const now = this.deps.clock.now();
+    const previous = execution.status;
+    execution.reopen(reason, now);
+    await this.deps.executions.save(execution);
+    await auditExecution(this.deps.audit, actor, 'execution.reopened', executionId, now, {
+      previousStatus: previous,
+    });
+    return execution;
   }
 }
