@@ -6,6 +6,8 @@ import type {
   ExecutionFact,
   ExecutionStatus,
   ProfileSnapshot,
+  RandomInt,
+  UserAccount,
 } from '../domain';
 
 /* Portas (interfaces) implementadas pela camada de infraestrutura. */
@@ -71,4 +73,49 @@ export interface ReportRenderer {
 
 export interface AppSettings {
   readonly technicianName: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Contas e auditoria                                                   */
+/* ------------------------------------------------------------------ */
+
+export interface UserRepository {
+  findById(id: string): Promise<UserAccount | null>;
+  /** Busca pelo e-mail já normalizado (minúsculo). */
+  findByEmail(email: string): Promise<UserAccount | null>;
+  list(): Promise<UserAccount[]>;
+  /** Insere ou atualiza. E-mail repetido vira DomainError CONFLICT. */
+  save(user: UserAccount): Promise<void>;
+  countActiveAdmins(): Promise<number>;
+}
+
+/** Hash de senha lento e com sal (scrypt na infraestrutura). */
+export interface PasswordHasher {
+  hash(password: string): Promise<string>;
+  /** Compara em tempo constante. Hash malformado devolve false, nunca lança. */
+  verify(password: string, hash: string): Promise<boolean>;
+}
+
+export interface AuditEntry {
+  /** Quem fez; null quando foi o terminal ou o sistema. */
+  actorId: string | null;
+  /** Verbo no formato "objeto.ação", por exemplo "user.created". */
+  action: string;
+  targetType: 'user' | 'session' | 'execution' | 'profile' | 'system';
+  targetId: string | null;
+  /** Detalhes sem dados sensíveis: nunca senha, token ou segredo. */
+  detail?: Record<string, unknown>;
+}
+
+/** Trilha de auditoria: só acrescenta. */
+export interface AuditLog {
+  append(entry: AuditEntry, at: Date): Promise<void>;
+}
+
+/** Inteiro aleatório criptograficamente seguro em [0, max). */
+export type SecureRandom = RandomInt;
+
+export interface AuthSettings {
+  /** Domínios de e-mail aceitos nas contas (ALLOWED_EMAIL_DOMAINS). */
+  readonly allowedEmailDomains: readonly string[];
 }
