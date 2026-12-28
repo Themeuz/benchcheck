@@ -38,7 +38,7 @@ const c = createContainer({
 });
 
 try {
-  console.log('Recuperar a senha de uma conta do BenchCheck\n');
+  console.log('Recuperar a senha de uma conta do Kintsugi\n');
   const email = await ask('E-mail da conta: ');
 
   let password = '';

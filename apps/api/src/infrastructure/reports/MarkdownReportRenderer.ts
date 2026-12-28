@@ -96,7 +96,7 @@ export class MarkdownReportRenderer implements ReportRenderer {
       lines.push('');
     }
 
-    lines.push('---', `_Gerado por BenchCheck em ${fmt(new Date())}._`, '');
+    lines.push('---', `_Gerado por Kintsugi em ${fmt(new Date())}._`, '');
     return lines.join('\n');
   }
 }

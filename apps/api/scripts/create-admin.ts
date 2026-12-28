@@ -1,5 +1,5 @@
 /**
- * Cria o primeiro administrador do BenchCheck.
+ * Cria o primeiro administrador do Kintsugi.
  *
  *   pnpm user:create-admin
  *
@@ -47,7 +47,7 @@ const c = createContainer({
 });
 
 try {
-  console.log('Primeiro administrador do BenchCheck');
+  console.log('Primeiro administrador do Kintsugi');
   console.log(`E-mails aceitos: ${config.allowedEmailDomains.map((d) => `@${d}`).join(', ')}\n`);
   const name = await ask('Nome: ');
   const email = await ask('E-mail: ');

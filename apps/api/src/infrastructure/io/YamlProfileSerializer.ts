@@ -2,7 +2,7 @@ import { parse, stringify } from 'yaml';
 import type { ProfileContent } from '../../domain';
 
 const HEADER = [
-  'BenchCheck — perfil de empresa (formato de intercâmbio).',
+  'Kintsugi — perfil de empresa (formato de intercâmbio).',
   'Seguro para versionar: valores de variáveis secretas NÃO são exportados.',
   'Após importar, preencha os segredos pela interface.',
 ].map((l) => `# ${l}`);

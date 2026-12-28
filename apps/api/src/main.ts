@@ -15,7 +15,7 @@ async function main() {
 
   await app.listen({ port: config.port, host: config.host });
   app.log.info(
-    `BenchCheck pronto em http://${config.host === '127.0.0.1' ? 'localhost' : config.host}:${config.port}`,
+    `Kintsugi pronto em http://${config.host === '127.0.0.1' ? 'localhost' : config.host}:${config.port}`,
   );
 }
 
