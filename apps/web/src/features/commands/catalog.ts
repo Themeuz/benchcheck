@@ -109,9 +109,9 @@ export const commandShells: CommandShell[] = [
           {
             title: 'Gerar relatório básico do computador',
             command:
-              '[pscustomobject]@{Computador=$env:COMPUTERNAME;Sistema=$os.Caption;Versao=$os.Version;MemoriaGB=[math]::Round($cs.TotalPhysicalMemory/1GB,2);GeradoEm=Get-Date} | Export-Csv $OutputPath -NoTypeInformation -Encoding UTF8',
-            admin: true,
-            note: 'Substitua $OutputPath pelo caminho completo do arquivo CSV de saída.',
+              '$os=Get-CimInstance Win32_OperatingSystem; $cs=Get-CimInstance Win32_ComputerSystem; [pscustomobject]@{Computador=$env:COMPUTERNAME;Sistema=$os.Caption;Versao=$os.Version;MemoriaGB=[math]::Round($cs.TotalPhysicalMemory/1GB,2);GeradoEm=Get-Date} | Export-Csv "$env:TEMP\\relatorio-basico.csv" -NoTypeInformation -Encoding UTF8',
+            fill: ['$env:TEMP\\relatorio-basico.csv'],
+            note: 'Salva o CSV na pasta temporária do usuário. Troque o trecho destacado pelo caminho completo que preferir.',
           },
           {
             title: 'Verificar o tempo de atividade do computador',
