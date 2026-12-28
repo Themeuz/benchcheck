@@ -83,6 +83,7 @@ export function createContainer({
     },
     executions: {
       start: new Exec.StartExecution(deps),
+      duplicate: new Exec.DuplicateExecution(deps),
       updateItem: new Exec.UpdateExecutionItem(deps),
       addNote: new Exec.AddExecutionNote(deps),
       addEvidence: new Exec.AddExecutionEvidence(deps),

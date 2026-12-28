@@ -44,18 +44,22 @@ export type ItemCommand =
 
 /* ------------------------------------------------------------------ */
 
+/** Última versão publicada de um perfil que aceita novos atendimentos. */
+async function latestSnapshot(profiles: ProfileRepository, profileId: string) {
+  const profile = await profiles.findById(profileId);
+  if (!profile) throw DomainError.notFound('Perfil', profileId);
+  if (profile.status === 'archived')
+    throw DomainError.rule('Perfil arquivado não pode iniciar atendimentos.');
+  const snapshot = await profiles.findLatestVersion(profileId);
+  if (!snapshot) throw DomainError.rule('Publique o perfil antes de iniciar um atendimento.');
+  return snapshot;
+}
+
 export class StartExecution {
   constructor(private readonly deps: Pick<Deps, 'profiles' | 'executions' | 'clock' | 'ids'>) {}
 
   async execute(profileId: string, asset: Asset, actor: Actor): Promise<ExecutionLog> {
-    const profile = await this.deps.profiles.findById(profileId);
-    if (!profile) throw DomainError.notFound('Perfil', profileId);
-    if (profile.status === 'archived')
-      throw DomainError.rule('Perfil arquivado não pode iniciar atendimentos.');
-
-    const snapshot = await this.deps.profiles.findLatestVersion(profileId);
-    if (!snapshot) throw DomainError.rule('Publique o perfil antes de iniciar um atendimento.');
-
+    const snapshot = await latestSnapshot(this.deps.profiles, profileId);
     const execution = ExecutionLog.start({
       id: this.deps.ids.next(),
       snapshot,
@@ -64,6 +68,33 @@ export class StartExecution {
       createdBy: actor.id,
       now: this.deps.clock.now(),
     });
+    await this.deps.executions.save(execution);
+    return execution;
+  }
+}
+
+/**
+ * Novo atendimento a partir de outro: mesmo perfil na versão mais recente publicada, com as
+ * respostas das decisões que ainda valem. A máquina (hostname, patrimônio, série, modelo) é nova.
+ */
+export class DuplicateExecution {
+  constructor(private readonly deps: Pick<Deps, 'profiles' | 'executions' | 'clock' | 'ids'>) {}
+
+  async execute(sourceId: string, asset: Asset, actor: Actor): Promise<ExecutionLog> {
+    const source = await loadExecution(this.deps.executions, sourceId, actor);
+    if (source.isDeleted) throw DomainError.rule('Restaure o atendimento antes de duplicá-lo.');
+    const snapshot = await latestSnapshot(this.deps.profiles, source.snapshotState.profileId);
+    const now = this.deps.clock.now();
+    const execution = ExecutionLog.start({
+      id: this.deps.ids.next(),
+      snapshot,
+      asset,
+      technician: actor.name,
+      createdBy: actor.id,
+      duplicatedFrom: source.snapshotState.asset.hostname,
+      now,
+    });
+    execution.copyDecisionsFrom(source, now);
     await this.deps.executions.save(execution);
     return execution;
   }
