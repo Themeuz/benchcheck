@@ -212,6 +212,24 @@ export class UserAccount {
     };
   }
 
+  /**
+   * Recuperação pelo terminal do servidor (senha perdida): quem controla o banco define a
+   * senha da conta, sem passar por senha provisória. Só conta ativa. Zera as tentativas e o
+   * bloqueio de login e encerra todas as sessões, inclusive a de quem estiver logado.
+   */
+  recoverPassword(newPasswordHash: string, now: Date): void {
+    this.assertActive();
+    this.state = {
+      ...this.state,
+      passwordHash: newPasswordHash,
+      mustChangePassword: false,
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+      sessionsValidAfter: now,
+      updatedAt: now,
+    };
+  }
+
   /** Administrador encerra todas as sessões da conta sem mudar mais nada. */
   revokeSessions(now: Date): void {
     this.state = { ...this.state, sessionsValidAfter: now, updatedAt: now };

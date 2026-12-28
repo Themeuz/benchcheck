@@ -177,6 +177,26 @@ describe('senha', () => {
     expect(u.acceptsSession(at(3))).toBe(false);
   });
 
+  it('recuperação pelo terminal: senha definitiva, desbloqueia e encerra sessões', () => {
+    const u = user();
+    for (let i = 0; i < MAX_FAILED_LOGINS; i++) u.registerFailedLogin(at(2));
+    expect(u.loginBlock(at(3))).toBe('locked');
+    u.recoverPassword('hash-recuperado', at(4));
+    expect(u.passwordHash).toBe('hash-recuperado');
+    expect(u.mustChangePassword).toBe(false);
+    expect(u.loginBlock(at(4))).toBeNull();
+    expect(u.snapshotState.failedLoginAttempts).toBe(0);
+    expect(u.acceptsSession(at(3))).toBe(false);
+  });
+
+  it('recuperação não vale para conta desativada', () => {
+    const u = user();
+    u.disable({ actorId: 'adm', activeAdminCount: 2 }, at(1));
+    expect(ruleError(() => u.recoverPassword('hash', at(2)))).toBe(
+      'RULE_VIOLATION: Esta conta está desativada.',
+    );
+  });
+
   it('encerrar sessões invalida só as abertas antes', () => {
     const u = user();
     u.revokeSessions(at(30));
