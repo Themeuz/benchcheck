@@ -32,6 +32,8 @@ Ao mesmo tempo, o sistema está em uso: o servidor de desenvolvimento recarrega 
 
   Exclusão, restauração e reabertura também entram na `audit_log`.
 
+- **Senha perdida:** `pnpm user:reset-password` (com `--remote` para o Turso) redefine a senha de uma conta ativa pelo terminal, com a nova senha digitada sem eco, a política de senha de sempre, bloqueio zerado e sessões encerradas. Não existe rota HTTP para isso: com um administrador só, uma rota de recuperação seria o caminho mais fácil para tomar a conta. Quem controla o banco (e, no Turso, tem o token) já tem acesso total aos dados. A ação entra na `audit_log` com `actor_id` nulo e `via: terminal`.
+
 ## Consequências
 
 - Rota nova exige escolher o acesso e acrescentar a linha correspondente em `access.test.ts`.

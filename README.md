@@ -85,6 +85,7 @@ Abra http://localhost:4317. Em produção, a API serve o frontend compilado.
 | `pnpm db:migrate`              | Aplica as migrations no banco configurado                     |
 | `pnpm db:generate`             | Gera uma migration após alterar `schema.ts`                   |
 | `pnpm user:create-admin`       | Cria o primeiro administrador (`--remote` para o Turso)       |
+| `pnpm user:reset-password`     | Recupera a senha perdida de uma conta (`--remote` no Turso)   |
 | `pnpm build:vercel`            | Monta `.vercel/output` para o deploy no Vercel                |
 
 ---

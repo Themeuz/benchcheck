@@ -68,6 +68,19 @@ O comando usa o `ALLOWED_EMAIL_DOMAINS` do seu `.env` local e pergunta o endere�
 2. Abra o site, entre com o administrador e crie as contas dos técnicos em **Usuários**.
 3. Abra um atendimento de teste, anexe uma foto, veja se ela abre e mande o atendimento para a lixeira.
 
+## Esqueci a senha (inclusive a do administrador)
+
+Não há botão de "esqueci a senha" no site, de propósito: quem recupera é quem controla o banco, pelo terminal. Para uma conta que não é a única administradora, a pessoa também pode pedir ao administrador uma senha provisória na aba **Usuários**.
+
+```bash
+cd ~/benchcheck
+pnpm user:reset-password --remote
+```
+
+O comando pergunta o endereço e o token do Turso, o e-mail da conta e a **nova senha** (duas vezes, sem aparecer na tela). Com `--remote` ele mexe no banco de produção; sem `--remote`, no banco local do seu computador.
+
+A senha antiga deixa de valer, o bloqueio por tentativas erradas é desfeito e todas as sessões abertas dessa conta caem. A nova senha segue a mesma regra das outras (12 a 128 caracteres, maiúscula, minúscula, número e símbolo, sem o nome ou o e-mail). Fica um registro na auditoria, feito pelo terminal.
+
 ## Dia a dia
 
 - Cada push na `main` publica sozinho. As migrations rodam no build.
