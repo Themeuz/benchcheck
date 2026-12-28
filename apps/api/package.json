@@ -14,6 +14,7 @@
     "db:push-remote": "tsx scripts/push-remote.ts",
     "build:vercel": "tsx scripts/build-vercel.ts",
     "user:create-admin": "tsx scripts/create-admin.ts",
+    "key:rotate": "tsx scripts/rotate-key.ts",
     "user:reset-password": "tsx scripts/reset-password.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
