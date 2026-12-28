@@ -162,6 +162,8 @@ Regras de conclusão:
 | POST           | `/api/executions/:id/notes` · `/complete` · `/abort`                                      | Notas e finalização                                                 |
 | POST           | `/api/executions/:id/duplicate`                                                           | Novo atendimento com as respostas das decisões, outra máquina       |
 | GET            | `/api/executions/:id/report.md`                                                           | Relatório em Markdown                                               |
+| GET            | `/api/executions/:id/report.pdf`                                                          | Relatório em PDF, gerado no servidor                                |
+| POST           | `/api/executions/:id/report/email`                                                        | Envia o PDF por e-mail (Resend), até 5 destinatários                |
 | GET            | `/api/dashboard`                                                                          | Indicadores do painel (últimos 30 dias), calculados dos dados reais |
 | GET            | `/api/me`                                                                                 | Usuário da sessão, nível de acesso e permissões                     |
 
