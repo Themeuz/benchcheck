@@ -27,6 +27,7 @@ import {
   useUpdateItem,
 } from './api';
 import { ChecklistItemRow } from './components/ChecklistItemRow';
+import { DuplicateExecutionButton } from './components/DuplicateExecutionButton';
 import { ExecutionAdminActions } from './components/ExecutionAdminActions';
 import { AbortDialog, CompleteDialog } from './components/FinishDialogs';
 import { NotesPanel } from './components/NotesPanel';
@@ -165,6 +166,10 @@ function Run({ execution }: { execution: ExecutionDto }) {
             </LinkButton>
           </div>
         )}
+
+        <div className="flex flex-wrap gap-2">
+          <DuplicateExecutionButton execution={execution} />
+        </div>
 
         <ExecutionAdminActions execution={execution} />
 
