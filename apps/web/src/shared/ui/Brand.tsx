@@ -6,13 +6,20 @@ export function Brand({ to = '/' }: { to?: string }) {
     <Link to={to} className="flex min-w-0 items-center gap-2 rounded-lg">
       <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className="size-7 shrink-0">
         <rect width="32" height="32" rx="8" fill="var(--color-action)" />
-        <g stroke="var(--color-on-action)" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="16" cy="16" r="9" strokeOpacity=".35" strokeWidth="3" />
-          <path d="M16 7a9 9 0 0 1 9 9" strokeWidth="3" />
-          <path d="m12 16.5 2.6 2.6L20 13.7" strokeWidth="2.4" />
+        <g
+          stroke="var(--color-on-action)"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.8"
+        >
+          <rect x="7" y="7" width="14" height="14" rx="3" />
+          <rect x="11.5" y="11.5" width="5" height="5" rx="1" strokeWidth="1.4" />
+          <path d="M10.5 4v3M14 4v3M17.5 4v3M4 10.5h3M4 14h3M4 17.5h3" strokeWidth="1.5" />
+          <path d="m18.5 18.5 3.5 3.5" strokeWidth="1.5" />
+          <path d="m22.5 22.5 4 4" strokeWidth="3.4" />
         </g>
       </svg>
-      <span className="truncate text-[16px] font-semibold tracking-[-0.02em]">BenchCheck</span>
+      <span className="truncate text-[16px] font-semibold tracking-[-0.02em]">Kintsugi</span>
     </Link>
   );
 }
