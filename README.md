@@ -71,22 +71,23 @@ Abra http://localhost:4317. Em produção, a API serve o frontend compilado.
 
 ### Scripts
 
-| Comando                        | O que faz                                                     |
-| ------------------------------ | ------------------------------------------------------------- |
-| `pnpm dev`                     | API + Web com recarga automática                              |
-| `pnpm build` / `pnpm start`    | Build do frontend e servidor único em `:4317`                 |
-| `pnpm test`                    | Testes de domínio, integração (API + SQLite em memória) e web |
-| `pnpm typecheck` / `pnpm lint` | Verificação de tipos e lint (inclui regras de camadas)        |
-| `pnpm setup:key`               | Gera a `MASTER_KEY` (idempotente: nunca sobrescreve)          |
-| `pnpm db:seed`                 | Perfis de exemplo                                             |
-| `pnpm db:backup`               | Cópia consistente do SQLite em `backups/`                     |
-| `pnpm db:backup --remote`      | Backup do Turso (com as fotos) em `backups/`                  |
-| `pnpm db:push-remote`          | Envia o banco local para um banco vazio no Turso              |
-| `pnpm db:migrate`              | Aplica as migrations no banco configurado                     |
-| `pnpm db:generate`             | Gera uma migration após alterar `schema.ts`                   |
-| `pnpm user:create-admin`       | Cria o primeiro administrador (`--remote` para o Turso)       |
-| `pnpm user:reset-password`     | Recupera a senha perdida de uma conta (`--remote` no Turso)   |
-| `pnpm build:vercel`            | Monta `.vercel/output` para o deploy no Vercel                |
+| Comando                        | O que faz                                                      |
+| ------------------------------ | -------------------------------------------------------------- |
+| `pnpm dev`                     | API + Web com recarga automática                               |
+| `pnpm build` / `pnpm start`    | Build do frontend e servidor único em `:4317`                  |
+| `pnpm test`                    | Testes de domínio, integração (API + SQLite em memória) e web  |
+| `pnpm typecheck` / `pnpm lint` | Verificação de tipos e lint (inclui regras de camadas)         |
+| `pnpm setup:key`               | Gera a `MASTER_KEY` (idempotente: nunca sobrescreve)           |
+| `pnpm db:seed`                 | Perfis de exemplo                                              |
+| `pnpm db:backup`               | Cópia consistente do SQLite em `backups/`                      |
+| `pnpm db:backup --remote`      | Backup do Turso (com as fotos) em `backups/`                   |
+| `pnpm db:push-remote`          | Envia o banco local para um banco vazio no Turso               |
+| `pnpm db:migrate`              | Aplica as migrations no banco configurado                      |
+| `pnpm db:generate`             | Gera uma migration após alterar `schema.ts`                    |
+| `pnpm user:create-admin`       | Cria o primeiro administrador (`--remote` para o Turso)        |
+| `pnpm user:reset-password`     | Recupera a senha perdida de uma conta (`--remote` no Turso)    |
+| `pnpm key:rotate`              | Troca a `MASTER_KEY` (`--remote` no Turso, `--finish` conclui) |
+| `pnpm build:vercel`            | Monta `.vercel/output` para o deploy no Vercel                 |
 
 ---
 
