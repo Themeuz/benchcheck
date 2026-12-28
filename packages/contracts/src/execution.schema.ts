@@ -33,6 +33,10 @@ export const startExecutionSchema = z.strictObject({
 });
 export type StartExecutionInput = z.input<typeof startExecutionSchema>;
 
+/** Duplicar: a máquina é nova; perfil e respostas vêm do atendimento de origem. */
+export const duplicateExecutionSchema = z.strictObject({ asset: assetSchema });
+export type DuplicateExecutionInput = z.input<typeof duplicateExecutionSchema>;
+
 export const updateExecutionItemSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('check'), checked: z.boolean() }),
   z.strictObject({ action: z.literal('answer'), optionId: idSchema.nullable() }),
