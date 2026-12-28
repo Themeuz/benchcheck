@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ExecutionLog } from '../../src/domain';
+import { ExecutionLog, type ChecklistItem, type ProfileContent } from '../../src/domain';
 import { snapshotOf, windowsContent } from '../fixtures';
 
 const now = new Date('2026-01-01T10:00:00Z');
@@ -259,6 +259,18 @@ describe('ExecutionLog — autor, reabertura e lixeira', () => {
 });
 
 describe('ExecutionLog — duplicação', () => {
+  /** Versão nova do perfil com um item alterado. */
+  const changeItem = (itemId: string, change: Partial<ChecklistItem>): ProfileContent => {
+    const content = windowsContent();
+    return {
+      ...content,
+      categories: content.categories.map((c) => ({
+        ...c,
+        items: c.items.map((i) => (i.id === itemId ? { ...i, ...change } : i)),
+      })),
+    };
+  };
+
   const startNext = (source: ExecutionLog, snapshot = snapshotOf(windowsContent(), 2)) =>
     ExecutionLog.start({
       id: 'e2',
@@ -299,11 +311,7 @@ describe('ExecutionLog — duplicação', () => {
     source.answer('license', 'yes', now);
 
     // Na versão nova a pergunta deixou de ser condicional: sem a guarda, a resposta velha entraria.
-    const content = windowsContent();
-    const path = content.categories
-      .flatMap((c) => c.items)
-      .find((i) => i.id === 'no-license-path')!;
-    path.visibleWhen = null;
+    const content = changeItem('no-license-path', { visibleWhen: null });
 
     const next = startNext(source, snapshotOf(content, 3));
     expect(next.copyDecisionsFrom(source, now)).toBe(1);
@@ -315,11 +323,9 @@ describe('ExecutionLog — duplicação', () => {
     source.answer('license', 'no', now);
     source.answer('no-license-path', 'escalate', now);
 
-    const content = windowsContent();
-    const decision = content.categories
-      .flatMap((c) => c.items)
-      .find((i) => i.id === 'no-license-path')!;
-    decision.options = decision.options.filter((o) => o.id !== 'escalate');
+    const content = changeItem('no-license-path', {
+      options: [{ id: 'home', label: 'Instalar Home' }],
+    });
 
     const next = startNext(source, snapshotOf(content, 3));
     expect(next.copyDecisionsFrom(source, now)).toBe(1);
