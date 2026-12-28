@@ -87,3 +87,32 @@ describe('MASTER_KEY_PREVIOUS (troca de chave)', () => {
     expect(() => loadConfig({ ...VERCEL_ENV, MASTER_KEY_PREVIOUS: 'x' })).toThrow(/PREVIOUS/);
   });
 });
+
+describe('envio por e-mail (Resend)', () => {
+  it('desligado sem as variáveis; ligado com as duas', () => {
+    expect(loadConfig({ MASTER_KEY: 'k' }).mail).toBeUndefined();
+    expect(
+      loadConfig({
+        MASTER_KEY: 'k',
+        RESEND_API_KEY: 're_x',
+        REPORT_EMAIL_FROM: 'Kintsugi <relatorios@hinfoluz.com.br>',
+      }).mail,
+    ).toEqual({ apiKey: 're_x', from: 'Kintsugi <relatorios@hinfoluz.com.br>' });
+    expect(
+      loadConfig({
+        MASTER_KEY: 'k',
+        RESEND_API_KEY: 're_x',
+        REPORT_EMAIL_FROM: 'r@hinfoluz.com.br',
+      }).mail?.from,
+    ).toBe('r@hinfoluz.com.br');
+  });
+
+  it('exige as duas juntas e um remetente válido, sem mostrar a chave', () => {
+    const run = (env: Record<string, string>) => () => loadConfig({ MASTER_KEY: 'k', ...env });
+    expect(run({ RESEND_API_KEY: 're_segredo' })).toThrow(/REPORT_EMAIL_FROM/);
+    expect(run({ RESEND_API_KEY: 're_segredo' })).not.toThrow(/re_segredo/);
+    expect(run({ REPORT_EMAIL_FROM: 'r@hinfoluz.com.br' })).toThrow(/RESEND_API_KEY/);
+    for (const from of ['sem-arroba', 'Kintsugi <r@hinfoluz.com.br', 'r@hinfoluz.com.br\r\nBcc: x'])
+      expect(run({ RESEND_API_KEY: 're_x', REPORT_EMAIL_FROM: from }), from).toThrow(/inválido/);
+  });
+});

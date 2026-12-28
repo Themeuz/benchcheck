@@ -34,6 +34,8 @@ export interface AppConfig {
   isVercel: boolean;
   /** Token do Vercel Blob para as fotos; sem ele, as fotos ficam no banco. */
   blobToken?: string;
+  /** Envio do relatório por e-mail (Resend). Sem as duas variáveis, o envio fica desligado. */
+  mail?: { apiKey: string; from: string };
 }
 
 type Env = Record<string, string | undefined>;
@@ -99,6 +101,25 @@ function parsePreviousKeys(value: string | undefined, current: string): string[]
   return [...new Set(keys)];
 }
 
+/** "relatorios@dominio" ou "Nome <relatorios@dominio>". */
+const MAIL_FROM = /^([^<>\r\n]+ <)?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/;
+
+/** RESEND_API_KEY e REPORT_EMAIL_FROM andam juntas; o erro nunca mostra a chave. */
+function parseMail(env: Env): AppConfig['mail'] {
+  const apiKey = env.RESEND_API_KEY?.trim();
+  const from = env.REPORT_EMAIL_FROM?.trim();
+  if (!apiKey && !from) return undefined;
+  if (!apiKey || !from)
+    throw new Error(
+      'Para enviar relatórios por e-mail, defina RESEND_API_KEY e REPORT_EMAIL_FROM.',
+    );
+  if (!MAIL_FROM.test(from) || from.includes('<') !== from.endsWith('>'))
+    throw new Error(
+      'REPORT_EMAIL_FROM inválido: use "relatorios@seudominio" ou "Kintsugi <relatorios@seudominio>".',
+    );
+  return { apiKey, from };
+}
+
 /** Carrega `.env` da raiz (se existir) e valida a configuração. */
 export function loadConfig(env: Env = loadEnvFromFile()): AppConfig {
   const isVercel = env.VERCEL === '1';
@@ -153,6 +174,7 @@ export function loadConfig(env: Env = loadEnvFromFile()): AppConfig {
       LOCAL_HOSTS.includes(host) && !remoteUrl && !secureCookies && !isVercel,
     isVercel,
     blobToken: env.BLOB_READ_WRITE_TOKEN?.trim() || undefined,
+    mail: parseMail(env),
   };
 }
 
