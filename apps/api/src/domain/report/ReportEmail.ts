@@ -36,10 +36,9 @@ export function normalizeRecipients(list: readonly string[]): string[] {
 
 /** Mensagem opcional do técnico: sem caracteres de controle (exceto quebra de linha) e com limite. */
 export function normalizeReportMessage(text: string | null | undefined): string {
-  // eslint-disable-next-line no-control-regex
-  const clean = (text ?? '')
-    .replace(/\r\n?/g, '\n')
-    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '')
+  const clean = [...(text ?? '').replace(/\r\n?/g, '\n')]
+    .filter((ch) => ch === '\n' || (ch >= ' ' && ch !== '\u007f'))
+    .join('')
     .trim();
   if (clean.length > MAX_REPORT_MESSAGE_LENGTH)
     throw DomainError.validation([
