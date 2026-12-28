@@ -12,6 +12,7 @@ const me = (over: Partial<CurrentUserDto> = {}): CurrentUserDto => ({
   permissions: ['dashboard:view'],
   mustChangePassword: false,
   mode: 'account',
+  features: { reportEmail: false },
   ...over,
 });
 

@@ -196,7 +196,10 @@ export const toAuthSessionDto = ({ user, session }: ActiveSession): AuthSessionD
   expiresAt: session.expiresAt.toISOString(),
 });
 
-export const toCurrentUserDto = (a: Actor): CurrentUserDto => ({
+export const toCurrentUserDto = (
+  a: Actor,
+  features: CurrentUserDto['features'] = { reportEmail: false },
+): CurrentUserDto => ({
   id: a.id,
   name: a.name,
   email: a.email,
@@ -204,6 +207,7 @@ export const toCurrentUserDto = (a: Actor): CurrentUserDto => ({
   permissions: permissionsOf(a.role),
   mustChangePassword: a.mustChangePassword,
   mode: a.mode,
+  features,
 });
 
 export function toUserDto(user: UserAccount): UserDto {

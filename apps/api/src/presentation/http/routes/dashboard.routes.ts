@@ -9,6 +9,6 @@ export function dashboardRoutes(app: FastifyInstance, c: Container) {
   );
   // Liberada durante a troca de senha: a tela precisa saber quem é e o que falta.
   app.get('/api/me', requires('authenticated', { duringPasswordChange: true }), async (req) =>
-    toCurrentUserDto(actorOf(req)),
+    toCurrentUserDto(actorOf(req), { reportEmail: c.executions.emailReport.enabled }),
   );
 }

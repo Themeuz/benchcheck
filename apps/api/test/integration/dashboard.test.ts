@@ -114,6 +114,7 @@ describe('Sessão', () => {
       permissions: permissionSchema.options,
       mustChangePassword: false,
       mode: 'local',
+      features: { reportEmail: false },
     });
   });
 });

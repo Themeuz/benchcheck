@@ -6,7 +6,7 @@ import {
   type SecretCipher,
 } from '../../src/infrastructure/crypto/AesGcmSecretCipher';
 import { openDatabase, type AppDatabase } from '../../src/infrastructure/persistence/database';
-import type { EvidenceFileStore, PasswordHasher } from '../../src/application/ports';
+import type { EvidenceFileStore, MailSender, PasswordHasher } from '../../src/application/ports';
 import type { WriteQueue } from '../../src/infrastructure/persistence/WriteQueue';
 import { uuidGenerator } from '../../src/infrastructure/system';
 import { buildApp, type BuildAppOptions } from '../../src/presentation/http/app';
@@ -42,6 +42,7 @@ export async function createTestApp(
     localMode?: boolean;
     evidenceFiles?: EvidenceFileStore;
     cipher?: SecretCipher;
+    mail?: MailSender;
   } = {},
 ): Promise<TestApp> {
   const { db, writes, close } = await openDatabase(':memory:');
@@ -60,6 +61,7 @@ export async function createTestApp(
     },
     hasher: deps.hasher ?? fastHasher,
     evidenceFiles: deps.evidenceFiles ?? null,
+    mail: deps.mail ?? null,
   });
   const app = await buildApp(container, options);
   return {

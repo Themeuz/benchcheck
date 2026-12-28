@@ -37,6 +37,8 @@ const EXPECTED: Record<string, RouteAccess> = {
   'GET /api/executions': 'executions:run',
   'POST /api/executions': 'executions:run',
   'POST /api/executions/:id/duplicate': 'executions:run',
+  'GET /api/executions/:id/report.pdf': 'executions:run',
+  'POST /api/executions/:id/report/email': 'executions:run',
   'GET /api/executions/:id': 'executions:run',
   'PATCH /api/executions/:id/items/:itemId': 'executions:run',
   'POST /api/executions/:id/notes': 'executions:run',

@@ -4,6 +4,8 @@ import {
   addNoteSchema,
   completeExecutionSchema,
   duplicateExecutionSchema,
+  emailReportSchema,
+  type EmailReportResultDto,
   EVIDENCE_MIME_TYPES,
   listExecutionsQuerySchema,
   MAX_EVIDENCE_FILE_SIZE,
@@ -17,7 +19,7 @@ import { z } from 'zod';
 import type { Container } from '../../../container';
 import { actorOf, requires } from '../access';
 import { routeId } from '../params';
-import { SENSITIVE_RATE_LIMIT } from '../security';
+import { EMAIL_RATE_LIMIT, SENSITIVE_RATE_LIMIT } from '../security';
 import { toExecutionDto, toExecutionSummaryDto } from '../mappers';
 
 const idParams = z.strictObject({ id: routeId });
@@ -209,6 +211,30 @@ export function executionRoutes(app: FastifyInstance, c: Container) {
   });
 
   /* Lixeira e reabertura: Técnico Pleno e Administrador. */
+
+  app.get(
+    '/api/executions/:id/report.pdf',
+    requires('executions:run', { rateLimit: SENSITIVE_RATE_LIMIT }),
+    async (req, reply) => {
+      const { id } = idParams.parse(req.params);
+      const { pdf, fileName } = await c.executions.reportPdf.execute(id, actorOf(req));
+      return reply
+        .header('Content-Type', 'application/pdf')
+        .header('Content-Disposition', `attachment; filename="${fileName}"`)
+        .header('Cache-Control', 'private, no-store')
+        .send(Buffer.from(pdf));
+    },
+  );
+
+  app.post(
+    '/api/executions/:id/report/email',
+    requires('executions:run', { rateLimit: EMAIL_RATE_LIMIT }),
+    async (req): Promise<EmailReportResultDto> => {
+      const { id } = idParams.parse(req.params);
+      const input = emailReportSchema.parse(req.body);
+      return { sentTo: await c.executions.emailReport.execute(id, input, actorOf(req)) };
+    },
+  );
 
   app.delete('/api/executions/:id', requires('executions:delete'), async (req, reply) => {
     const { id } = idParams.parse(req.params);
