@@ -271,7 +271,7 @@ const { db, writes, close } = await openDatabase({
 const c = createContainer({
   db,
   writes,
-  cipher: new AesGcmSecretCipher(config.masterKey),
+  cipher: AesGcmSecretCipher.fromConfig(config),
   clock: systemClock,
   ids: uuidGenerator,
   settings: { technicianName: config.technicianName },

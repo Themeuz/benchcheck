@@ -30,7 +30,7 @@ const { db, writes, close } = await openDatabase({ ...target, migrate: !remote }
 const c = createContainer({
   db,
   writes,
-  cipher: new AesGcmSecretCipher(config.masterKey),
+  cipher: AesGcmSecretCipher.fromConfig(config),
   clock: systemClock,
   ids: uuidGenerator,
   settings: { technicianName: config.technicianName },
