@@ -3,6 +3,7 @@ import type {
   ExecutionSummaryDto,
   ListExecutionsQuery,
   SecretValueDto,
+  AssetInput,
   StartExecutionInput,
   UpdateExecutionItemInput,
 } from '@benchcheck/contracts';
@@ -47,6 +48,11 @@ function useExecutionMutation<TVars>(fn: (vars: TVars) => Promise<ExecutionDto>)
 export const useStartExecution = () =>
   useExecutionMutation((input: StartExecutionInput) =>
     api.post<ExecutionDto>('/api/executions', input),
+  );
+
+export const useDuplicateExecution = (sourceId: string) =>
+  useExecutionMutation((asset: AssetInput) =>
+    api.post<ExecutionDto>(`/api/executions/${sourceId}/duplicate`, { asset }),
   );
 
 /**
