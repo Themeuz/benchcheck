@@ -1,8 +1,8 @@
-# BenchCheck
+# Kintsugi
 
 Double checking e padronização de formatação de máquinas para suporte de TI.
 
-Cada cliente tem regras próprias de sistema operacional, contas, rede, VPN, softwares e periféricos. O BenchCheck guarda essas regras em **perfis de empresa**. Na bancada, você escolhe o perfil, informa o hostname e segue um checklist que se adapta às respostas. Assim nenhum passo é esquecido antes da entrega.
+Cada cliente tem regras próprias de sistema operacional, contas, rede, VPN, softwares e periféricos. O Kintsugi guarda essas regras em **perfis de empresa**. Na bancada, você escolhe o perfil, informa o hostname e segue um checklist que se adapta às respostas. Assim nenhum passo é esquecido antes da entrega.
 
 - **Perfis versionados.** O checklist fica dividido por categorias, com instruções detalhadas e variáveis como `{{domain}}` e `{{printerIp}}`. Cada publicação gera uma versão imutável.
 - **Regras condicionais.** Itens de _decisão_ (por exemplo "Há licença Pro na BIOS?") mostram ou escondem os itens seguintes.

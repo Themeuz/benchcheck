@@ -1,6 +1,6 @@
 # Publicar no Vercel (com Turso e Vercel Blob)
 
-Passo a passo para colocar o BenchCheck no ar. Você cria as contas e cola as chaves só nos painéis do Turso e do Vercel. Nenhuma chave vai para o Git, o chat ou o `.env` de produção.
+Passo a passo para colocar o Kintsugi no ar. Você cria as contas e cola as chaves só nos painéis do Turso e do Vercel. Nenhuma chave vai para o Git, o chat ou o `.env` de produção.
 
 O que fica onde:
 

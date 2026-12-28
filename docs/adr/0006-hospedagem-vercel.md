@@ -6,7 +6,7 @@
 
 ## Contexto
 
-O BenchCheck sai do localhost para ser usado por menos de 10 técnicos. O Vercel não tem disco permanente, aceita no máximo 4,5 MB por requisição e cria instâncias da função sob demanda. Foram comparados Vercel Pro, Vercel Hobby, Cloudflare Workers, Azure App Service F1 e GitHub Pages.
+O Kintsugi sai do localhost para ser usado por menos de 10 técnicos. O Vercel não tem disco permanente, aceita no máximo 4,5 MB por requisição e cria instâncias da função sob demanda. Foram comparados Vercel Pro, Vercel Hobby, Cloudflare Workers, Azure App Service F1 e GitHub Pages.
 
 O dono do projeto escolheu o **Vercel Hobby**, ciente de que os termos do plano restringem o uso a fins não comerciais. A justificativa é que o sistema ainda é um projeto. Se o Vercel suspender a conta, o plano é passar para o Pro, sem mudar o código.
 

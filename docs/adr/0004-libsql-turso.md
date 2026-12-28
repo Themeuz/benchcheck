@@ -6,7 +6,7 @@
 
 ## Contexto
 
-O BenchCheck vai sair do localhost para o Vercel, que não tem disco permanente. O banco precisa ficar num serviço gerenciado, e o escolhido foi o Turso, que é SQLite servido pela rede. O `better-sqlite3` só abre arquivo local e é síncrono.
+O Kintsugi vai sair do localhost para o Vercel, que não tem disco permanente. O banco precisa ficar num serviço gerenciado, e o escolhido foi o Turso, que é SQLite servido pela rede. O `better-sqlite3` só abre arquivo local e é síncrono.
 
 ## Decisão
 
