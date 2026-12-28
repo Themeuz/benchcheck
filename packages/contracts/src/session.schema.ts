@@ -31,6 +31,8 @@ export interface CurrentUserDto {
   mustChangePassword: boolean;
   /** "local": uso sem login, só em localhost e enquanto nenhuma conta existir. */
   mode: 'account' | 'local';
+  /** Recursos que dependem de configuração do servidor. */
+  features: { reportEmail: boolean };
 }
 
 /* ------------------------------------------------------------------ */

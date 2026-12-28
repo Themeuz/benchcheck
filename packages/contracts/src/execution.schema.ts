@@ -37,6 +37,21 @@ export type StartExecutionInput = z.input<typeof startExecutionSchema>;
 export const duplicateExecutionSchema = z.strictObject({ asset: assetSchema });
 export type DuplicateExecutionInput = z.input<typeof duplicateExecutionSchema>;
 
+/** Enviar o relatório em PDF: os endereços são conferidos de novo no servidor (domínio). */
+export const MAX_REPORT_RECIPIENTS = 5;
+export const emailReportSchema = z.strictObject({
+  to: z
+    .array(z.string().max(254))
+    .min(1, 'Informe ao menos um e-mail.')
+    .max(MAX_REPORT_RECIPIENTS, `Envie para no máximo ${MAX_REPORT_RECIPIENTS} e-mails por vez.`),
+  message: z.string().max(1000, 'A mensagem passa de 1000 caracteres.').optional(),
+});
+export type EmailReportInput = z.input<typeof emailReportSchema>;
+
+export interface EmailReportResultDto {
+  sentTo: string[];
+}
+
 export const updateExecutionItemSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('check'), checked: z.boolean() }),
   z.strictObject({ action: z.literal('answer'), optionId: idSchema.nullable() }),
