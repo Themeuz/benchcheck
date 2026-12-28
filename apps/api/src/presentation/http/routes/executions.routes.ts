@@ -3,6 +3,7 @@ import {
   reopenExecutionSchema,
   addNoteSchema,
   completeExecutionSchema,
+  duplicateExecutionSchema,
   EVIDENCE_MIME_TYPES,
   listExecutionsQuerySchema,
   MAX_EVIDENCE_FILE_SIZE,
@@ -69,6 +70,13 @@ export function executionRoutes(app: FastifyInstance, c: Container) {
   app.post('/api/executions', requires('executions:run'), async (req, reply) => {
     const { profileId, asset } = startExecutionSchema.parse(req.body);
     const execution = await c.executions.start.execute(profileId, asset, actorOf(req));
+    return reply.status(201).send(toExecutionDto(execution));
+  });
+
+  app.post('/api/executions/:id/duplicate', requires('executions:run'), async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    const { asset } = duplicateExecutionSchema.parse(req.body);
+    const execution = await c.executions.duplicate.execute(id, asset, actorOf(req));
     return reply.status(201).send(toExecutionDto(execution));
   });
 
