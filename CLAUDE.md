@@ -1,4 +1,4 @@
-# BenchCheck: contexto para o Claude Code
+# Kintsugi (antigo BenchCheck): contexto para o Claude Code
 
 Sistema web de **double checking e padronização de formatação de máquinas** para suporte de TI. Cada cliente (empresa) tem um **perfil** com um checklist próprio: sistema operacional, contas, rede/VPN, softwares e periféricos. Na bancada, o técnico escolhe o perfil, informa o hostname ou patrimônio e executa o checklist, com regras condicionais, progresso em tempo real e notas.
 
