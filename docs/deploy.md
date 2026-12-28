@@ -81,6 +81,29 @@ O comando pergunta o endereço e o token do Turso, o e-mail da conta e a **nova 
 
 A senha antiga deixa de valer, o bloqueio por tentativas erradas é desfeito e todas as sessões abertas dessa conta caem. A nova senha segue a mesma regra das outras (12 a 128 caracteres, maiúscula, minúscula, número e símbolo, sem o nome ou o e-mail). Fica um registro na auditoria, feito pelo terminal.
 
+## Envio do relatório por e-mail (Resend)
+
+O relatório em PDF é baixado sem configurar nada. Já o envio por e-mail precisa de uma conta no [Resend](https://resend.com), que é gratuito até 100 e-mails por dia e 3.000 por mês. Sem essa configuração, o botão "Enviar por e-mail" não aparece.
+
+1. **Conta:** crie a conta no Resend.
+2. **Domínio:** em **Domains → Add Domain**, informe `hinfoluz.com.br`. O Resend mostra 3 registros DNS (MX, TXT/SPF e TXT/DKIM). Quem cuida do DNS do domínio adiciona esses registros. Quando os três ficarem **Verified**, o domínio está pronto.
+3. **Chave:** em **API Keys → Create API Key**, escolha a permissão **Sending access**, restrita ao domínio. Copie a chave (começa com `re_`) direto para o Vercel. Não cole no chat nem no `.env` de produção.
+4. **Vercel:** em Settings → Environment Variables (ambiente Production), crie:
+   - `RESEND_API_KEY`: a chave do passo 3;
+   - `REPORT_EMAIL_FROM`: o remetente, por exemplo `Kintsugi <relatorios@hinfoluz.com.br>`. O endereço não precisa existir como caixa de entrada, mas precisa ser do domínio verificado.
+
+   Depois faça um novo deploy.
+
+5. **Conferir:** abra um atendimento concluído, clique em "Ver relatório" e depois em "Enviar por e-mail". Mande primeiro para você.
+
+**Como funciona**
+
+- Só atendimento concluído ou cancelado pode ser enviado. O PDF pode ser baixado a qualquer momento.
+- Até 5 destinatários por envio, de qualquer domínio, com uma mensagem opcional. As respostas vão para o e-mail de quem enviou.
+- Cada envio fica na auditoria: quem enviou, para quem e quando, sem o conteúdo.
+- O limite é de 5 envios por minuto. PDF acima de 15 MB (muitas fotos) não vai por e-mail: baixe e envie por outro meio.
+- Se o Resend recusar (por exemplo, domínio ainda não verificado), o motivo aparece na tela.
+
 ## Trocar a MASTER_KEY
 
 Troque a chave se ela vazou, apareceu num lugar onde não devia ou por rotina. A chave cifra os segredos dos perfis (senhas e licenças) em três lugares do banco: as variáveis dos perfis, as versões publicadas e a cópia congelada em cada atendimento. As fotos e as senhas de login não usam a chave.
