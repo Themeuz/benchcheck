@@ -159,6 +159,7 @@ Regras de conclusão:
 | POST/DELETE    | `/api/executions/:id/items/:itemId/evidence` · `/api/executions/:id/evidence/:evidenceId` | Anexar / remover imagem por item                                    |
 | GET            | `/api/executions/:id/evidence/:evidenceId`                                                | Abrir imagem de evidência                                           |
 | POST           | `/api/executions/:id/notes` · `/complete` · `/abort`                                      | Notas e finalização                                                 |
+| POST           | `/api/executions/:id/duplicate`                                                           | Novo atendimento com as respostas das decisões, outra máquina       |
 | GET            | `/api/executions/:id/report.md`                                                           | Relatório em Markdown                                               |
 | GET            | `/api/dashboard`                                                                          | Indicadores do painel (últimos 30 dias), calculados dos dados reais |
 | GET            | `/api/me`                                                                                 | Usuário da sessão, nível de acesso e permissões                     |
