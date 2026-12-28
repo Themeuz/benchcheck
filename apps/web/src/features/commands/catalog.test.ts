@@ -32,6 +32,14 @@ describe('catálogo de comandos', () => {
     for (const c of all) expect(c.command).not.toMatch(/\$PSCmdlet|\bparam\(|\n/);
   });
 
+  it('todo comando define as variáveis que usa, para rodar colado sozinho', () => {
+    for (const c of all) {
+      for (const v of ['$os', '$cs', '$OutputPath'])
+        if (new RegExp('\\' + v + '\\b').test(c.command))
+          expect(c.command, `${c.title} usa ${v} sem definir`).toContain(v + '=');
+    }
+  });
+
   it('não repete título nem endereço de tema dentro do mesmo terminal', () => {
     for (const s of commandShells) {
       expect(new Set(s.topics.map((t) => t.slug)).size).toBe(s.topics.length);
