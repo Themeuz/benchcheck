@@ -12,6 +12,7 @@ import type {
 } from './application/ports';
 import { ResolveActor } from './application/auth/Actor';
 import { CreateFirstAdmin } from './application/users/CreateFirstAdmin';
+import { RecoverAccountPassword } from './application/users/RecoverAccountPassword';
 import * as Users from './application/users/UserAdminUseCases';
 import type { SecretCipher } from './infrastructure/crypto/AesGcmSecretCipher';
 import { RandomSessionTokens } from './infrastructure/crypto/RandomSessionTokens';
@@ -107,6 +108,7 @@ export function createContainer({
     },
     users: {
       createFirstAdmin: new CreateFirstAdmin({ users, hasher, audit, clock, ids, auth }),
+      recoverPassword: new RecoverAccountPassword({ users, sessions, hasher, audit, clock }),
       list: new Users.ListUsers(userDeps),
       create: new Users.CreateUser(userDeps),
       update: new Users.UpdateUser(userDeps),
