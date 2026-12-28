@@ -8,7 +8,8 @@ import { Button, LinkButton } from '../../shared/ui/Button';
 import { ErrorNotice, PageLoader } from '../../shared/ui/Feedback';
 import { Icon } from '../../shared/ui/Icon';
 import { InlineText } from '../../shared/ui/RichText';
-import { reportUrl, useExecution } from './api';
+import { reportPdfUrl, reportUrl, useExecution } from './api';
+import { EmailReportButton } from './components/EmailReportButton';
 import { collectPhotos, photoLoadState, type ReportPhoto } from './reportPhotos';
 import { statusLabel } from './status';
 
@@ -37,11 +38,27 @@ export function ExecutionReportPage() {
           </LinkButton>
           <div className="ml-auto flex gap-2">
             <a
-              href={reportUrl(id)}
+              href={reportPdfUrl(id)}
               download
+              aria-label="Baixar PDF"
+              title="Baixar PDF"
               className="inline-flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-[13px] font-medium hover:bg-fill-strong"
             >
-              <Icon name="download" size={16} /> Baixar Markdown
+              <Icon name="download" size={16} />
+              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">Baixar PDF</span>
+            </a>
+            {data && <EmailReportButton execution={data} />}
+            <a
+              href={reportUrl(id)}
+              download
+              aria-label="Baixar Markdown"
+              title="Baixar Markdown"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-[13px] font-medium hover:bg-fill-strong"
+            >
+              <Icon name="download" size={16} />
+              <span className="sm:hidden">MD</span>
+              <span className="hidden sm:inline">Baixar Markdown</span>
             </a>
             <Button
               variant="primary"
