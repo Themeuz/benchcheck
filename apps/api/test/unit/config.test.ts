@@ -62,3 +62,28 @@ describe('configuração no Vercel', () => {
     expect(config.blobToken).toBeUndefined();
   });
 });
+
+describe('MASTER_KEY_PREVIOUS (troca de chave)', () => {
+  const key = (n: number) => Buffer.alloc(32, n).toString('base64');
+
+  it('vazia fora de uma troca; aceita uma ou mais chaves antigas e ignora a repetida', () => {
+    expect(loadConfig({ MASTER_KEY: key(1) }).masterKeyPrevious).toEqual([]);
+    expect(
+      loadConfig({ MASTER_KEY: key(1), MASTER_KEY_PREVIOUS: `${key(2)}, ${key(3)},${key(1)}` })
+        .masterKeyPrevious,
+    ).toEqual([key(2), key(3)]);
+  });
+
+  it('recusa chave antiga com tamanho errado, sem mostrar o valor', () => {
+    const run = () => loadConfig({ MASTER_KEY: key(1), MASTER_KEY_PREVIOUS: 'curta-demais' });
+    expect(run).toThrow(/MASTER_KEY_PREVIOUS inválida/);
+    expect(run).not.toThrow(/curta-demais/);
+  });
+
+  it('vale também no Vercel', () => {
+    expect(loadConfig({ ...VERCEL_ENV, MASTER_KEY_PREVIOUS: key(2) }).masterKeyPrevious).toEqual([
+      key(2),
+    ]);
+    expect(() => loadConfig({ ...VERCEL_ENV, MASTER_KEY_PREVIOUS: 'x' })).toThrow(/PREVIOUS/);
+  });
+});

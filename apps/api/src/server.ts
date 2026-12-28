@@ -24,7 +24,7 @@ export async function createServer(
   const container = createContainer({
     db,
     writes,
-    cipher: new AesGcmSecretCipher(config.masterKey),
+    cipher: AesGcmSecretCipher.fromConfig(config),
     clock: systemClock,
     ids: uuidGenerator,
     settings: { technicianName: config.technicianName },

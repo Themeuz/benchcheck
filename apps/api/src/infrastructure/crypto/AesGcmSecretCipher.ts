@@ -24,6 +24,14 @@ export class AesGcmSecretCipher implements SecretCipher {
     this.previousKeys = previousKeysBase64.map((k) => parseKey(k, 'MASTER_KEY_PREVIOUS'));
   }
 
+  /** Cifra da configuração: chave atual mais as anteriores (só enquanto há troca em andamento). */
+  static fromConfig(config: {
+    masterKey: string;
+    masterKeyPrevious: readonly string[];
+  }): AesGcmSecretCipher {
+    return new AesGcmSecretCipher(config.masterKey, config.masterKeyPrevious);
+  }
+
   static generateKey(): string {
     return randomBytes(32).toString('base64');
   }

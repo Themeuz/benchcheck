@@ -13,6 +13,11 @@ export interface AppConfig {
   /** Token do Turso; vazio no uso local. */
   databaseAuthToken?: string;
   masterKey: string;
+  /**
+   * Chaves antigas (MASTER_KEY_PREVIOUS), só para decifrar durante a troca da MASTER_KEY.
+   * Vazio fora de uma troca.
+   */
+  masterKeyPrevious: string[];
   technicianName: string;
   webDistPath: string;
   isProduction: boolean;
@@ -79,6 +84,21 @@ export function parseAllowedHosts(value: string | undefined): string[] {
   return [...new Set([...LOCAL_HOSTS, ...extra])];
 }
 
+/**
+ * MASTER_KEY_PREVIOUS: uma ou mais chaves antigas separadas por vírgula. Repetir a chave atual é
+ * ignorado. O erro nunca mostra o valor.
+ */
+function parsePreviousKeys(value: string | undefined, current: string): string[] {
+  const keys = (value ?? '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter((k) => k && k !== current);
+  for (const key of keys)
+    if (Buffer.from(key, 'base64').length !== 32)
+      throw new Error('MASTER_KEY_PREVIOUS inválida: esperado 32 bytes em base64.');
+  return [...new Set(keys)];
+}
+
 /** Carrega `.env` da raiz (se existir) e valida a configuração. */
 export function loadConfig(env: Env = loadEnvFromFile()): AppConfig {
   const isVercel = env.VERCEL === '1';
@@ -98,6 +118,8 @@ export function loadConfig(env: Env = loadEnvFromFile()): AppConfig {
     );
   }
 
+  const masterKeyPrevious = parsePreviousKeys(env.MASTER_KEY_PREVIOUS, masterKey);
+
   // DATABASE_URL (Turso) tem prioridade; sem ela, usa o arquivo local de DATABASE_PATH.
   const remoteUrl = env.DATABASE_URL?.trim();
   const dbPath = env.DATABASE_PATH?.trim() || 'data/benchcheck.db';
@@ -112,6 +134,7 @@ export function loadConfig(env: Env = loadEnvFromFile()): AppConfig {
     databaseUrl: remoteUrl || (isAbsolute(dbPath) ? dbPath : resolve(REPO_ROOT, dbPath)),
     databaseAuthToken: env.TURSO_AUTH_TOKEN?.trim() || undefined,
     masterKey,
+    masterKeyPrevious,
     technicianName: env.TECHNICIAN_NAME?.trim() || 'Técnico',
     webDistPath: resolve(REPO_ROOT, 'apps/web/dist'),
     // Flag de linha de comando (funciona igual no Windows, macOS e Linux).
