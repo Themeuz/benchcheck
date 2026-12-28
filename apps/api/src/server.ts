@@ -3,6 +3,7 @@ import { createContainer } from './container';
 import type { AppConfig } from './infrastructure/config/config';
 import { AesGcmSecretCipher } from './infrastructure/crypto/AesGcmSecretCipher';
 import { openDatabase } from './infrastructure/persistence/database';
+import { ResendMailSender } from './infrastructure/mail/ResendMailSender';
 import { VercelBlobEvidenceStore } from './infrastructure/storage/VercelBlobEvidenceStore';
 import { systemClock, uuidGenerator } from './infrastructure/system';
 import { buildApp } from './presentation/http/app';
@@ -33,6 +34,7 @@ export async function createServer(
       localModeWithoutAccounts: config.localModeWithoutAccounts,
     },
     evidenceFiles: config.blobToken ? new VercelBlobEvidenceStore(config.blobToken) : null,
+    mail: config.mail ? new ResendMailSender(config.mail.apiKey, config.mail.from) : null,
   });
 
   const app = await buildApp(container, {

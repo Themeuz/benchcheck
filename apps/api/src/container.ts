@@ -8,8 +8,10 @@ import type {
   Clock,
   EvidenceFileStore,
   IdGenerator,
+  MailSender,
   PasswordHasher,
 } from './application/ports';
+import * as Report from './application/executions/ReportUseCases';
 import { ResolveActor } from './application/auth/Actor';
 import { CreateFirstAdmin } from './application/users/CreateFirstAdmin';
 import { RecoverAccountPassword } from './application/users/RecoverAccountPassword';
@@ -28,6 +30,7 @@ import { DrizzleUserRepository } from './infrastructure/persistence/repositories
 import { SnapshotCodec } from './infrastructure/persistence/SnapshotCodec';
 import type { WriteQueue } from './infrastructure/persistence/WriteQueue';
 import { MarkdownReportRenderer } from './infrastructure/reports/MarkdownReportRenderer';
+import { PdfReportRenderer } from './infrastructure/reports/PdfReportRenderer';
 
 export interface ContainerDeps {
   db: AppDatabase;
@@ -41,6 +44,8 @@ export interface ContainerDeps {
   hasher?: PasswordHasher;
   /** Fotos fora do banco (Vercel Blob em produção). Sem ele, elas ficam no próprio banco. */
   evidenceFiles?: EvidenceFileStore | null;
+  /** Envio do relatório por e-mail. Sem ele, o envio fica desligado. */
+  mail?: MailSender | null;
 }
 
 /** Composition root: liga portas às implementações concretas (injeção manual de dependências). */
@@ -54,6 +59,7 @@ export function createContainer({
   auth,
   hasher = new ScryptPasswordHasher(),
   evidenceFiles = null,
+  mail = null,
 }: ContainerDeps) {
   const codec = new SnapshotCodec(cipher);
   const profiles = new DrizzleProfileRepository(db, codec, writes);
@@ -66,6 +72,7 @@ export function createContainer({
   const resolveSession = new Auth.ResolveSession(authDeps);
   const userDeps = { users, sessions, hasher, audit, clock, ids, random: secureRandom, auth };
   const deps = { profiles, executions, clock, ids, settings, reports, audit };
+  const reportDeps = { executions, pdf: new PdfReportRenderer(), mail, clock, audit };
 
   return {
     yaml: new YamlProfileSerializer(),
@@ -95,6 +102,8 @@ export function createContainer({
       list: new Exec.ListExecutions(deps),
       revealSecret: new Exec.RevealExecutionSecret(deps),
       report: new Exec.GetExecutionReport(deps),
+      reportPdf: new Report.GetExecutionReportPdf(reportDeps),
+      emailReport: new Report.EmailExecutionReport(reportDeps),
       delete: new Exec.DeleteExecution(deps),
       restore: new Exec.RestoreExecution(deps),
       reopen: new Exec.ReopenExecution(deps),
