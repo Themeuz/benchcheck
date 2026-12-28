@@ -88,6 +88,31 @@ export interface ReportRenderer {
   render(execution: ExecutionLog): string;
 }
 
+/** Relatório em PDF. `photos` traz os bytes de cada foto pelo id da evidência (as que existirem). */
+export interface ReportPdfRenderer {
+  render(execution: ExecutionLog, photos: ReadonlyMap<string, Uint8Array>): Promise<Uint8Array>;
+}
+
+export interface MailAttachment {
+  filename: string;
+  content: Uint8Array;
+  contentType: string;
+}
+
+export interface MailMessage {
+  to: readonly string[];
+  subject: string;
+  text: string;
+  /** Respostas vão para quem enviou, não para o remetente técnico. */
+  replyTo?: string;
+  attachments: readonly MailAttachment[];
+}
+
+/** Serviço de e-mail (Resend em produção). Erros não trazem a chave nem o conteúdo. */
+export interface MailSender {
+  send(message: MailMessage): Promise<void>;
+}
+
 export interface AppSettings {
   readonly technicianName: string;
 }

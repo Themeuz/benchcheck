@@ -25,7 +25,7 @@ interface Deps {
  * Carrega o atendimento já marcado com quem age. A lixeira só existe para quem pode
  * excluir: para os demais, um atendimento excluído simplesmente não é encontrado.
  */
-async function loadExecution(
+export async function loadExecution(
   executions: ExecutionRepository,
   id: string,
   actor: Actor,
