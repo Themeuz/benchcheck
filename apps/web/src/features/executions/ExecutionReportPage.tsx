@@ -100,7 +100,7 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
           <p className="text-[14px] font-medium text-ink-2">Relatório de formatação</p>
           <h1 className="title-large mt-1 break-all">{e.asset.hostname}</h1>
         </div>
-        <img src="/favicon.svg" alt="" className="size-10" />
+        <img src="/kintsugi-icon.svg" alt="" className="size-10" />
       </header>
 
       <dl className="mb-10 grid grid-cols-1 gap-x-8 gap-y-2.5 text-[14px] sm:grid-cols-2">
