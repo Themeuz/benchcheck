@@ -81,6 +81,25 @@ O comando pergunta o endereço e o token do Turso, o e-mail da conta e a **nova 
 
 A senha antiga deixa de valer, o bloqueio por tentativas erradas é desfeito e todas as sessões abertas dessa conta caem. A nova senha segue a mesma regra das outras (12 a 128 caracteres, maiúscula, minúscula, número e símbolo, sem o nome ou o e-mail). Fica um registro na auditoria, feito pelo terminal.
 
+## Trocar a MASTER_KEY
+
+Troque a chave se ela vazou, apareceu num lugar onde não devia ou por rotina. A chave cifra os segredos dos perfis (senhas e licenças) em três lugares do banco: as variáveis dos perfis, as versões publicadas e a cópia congelada em cada atendimento. As fotos e as senhas de login não usam a chave.
+
+A chave do Vercel e a do Turso não mudam no mesmo instante. Por isso a troca usa duas chaves ao mesmo tempo: a nova, que cifra tudo, e a antiga (`MASTER_KEY_PREVIOUS`), que só decifra. O site funciona em todos os passos, e cada comando pode ser repetido.
+
+1. **Backup de produção**, com a chave antiga: `pnpm db:backup --remote`.
+2. **Gerar a chave nova:** `pnpm key:rotate`. Pede para você digitar `TROCAR`, faz um backup local, grava a chave nova no `.env` (a atual vira `MASTER_KEY_PREVIOUS`) e recifra o banco local. Nenhuma chave aparece na tela.
+3. **Vercel:** em Settings → Environment Variables, troque o valor de `MASTER_KEY` e crie `MASTER_KEY_PREVIOUS` (ambiente Production), copiando os dois do `.env`. Depois faça um novo deploy (Deployments → Redeploy).
+4. **Recifrar a produção:** `pnpm key:rotate --remote`. Pergunta o endereço e o token do Turso, sem eco. A recifragem é uma transação única: antes de confirmar, o comando confere que todo segredo abre com a chave nova e que o texto não mudou. Se algo falhar, nada é gravado.
+5. **Conferir o site:** entre e abra um perfil com segredo.
+6. **Terminar:** `pnpm key:rotate --finish`. Pede `SIM`, confere o banco local só com a chave nova e tira `MASTER_KEY_PREVIOUS` do `.env`. Apague também `MASTER_KEY_PREVIOUS` no Vercel e faça um novo deploy.
+
+**Cuidados**
+
+- Backups feitos antes da troca só abrem com a chave antiga. Guarde-a no cofre de senhas enquanto esses backups existirem.
+- Se um passo falhar, rode o mesmo comando de novo depois de corrigir a causa.
+- Para desistir antes do passo 6, volte `MASTER_KEY` ao valor antigo no `.env` e no Vercel, e apague `MASTER_KEY_PREVIOUS`, só se o banco ainda não tiver sido recifrado. Depois de recifrar, o caminho é terminar a troca.
+
 ## Dia a dia
 
 - Cada push na `main` publica sozinho. As migrations rodam no build.
