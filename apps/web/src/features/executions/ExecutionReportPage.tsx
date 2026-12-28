@@ -1,13 +1,15 @@
 import type { ChecklistItemDto, ExecutionDto, ExecutionItemViewDto } from '@benchcheck/contracts';
+import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { errorMessage } from '../../shared/lib/api';
-import { cn, formatDateTime } from '../../shared/lib/format';
+import { cn, formatDateTime, plural } from '../../shared/lib/format';
 import { renderPlain } from '../../shared/lib/richText';
 import { Button, LinkButton } from '../../shared/ui/Button';
 import { ErrorNotice, PageLoader } from '../../shared/ui/Feedback';
 import { Icon } from '../../shared/ui/Icon';
 import { InlineText } from '../../shared/ui/RichText';
 import { reportUrl, useExecution } from './api';
+import { collectPhotos, photoLoadState, type ReportPhoto } from './reportPhotos';
 import { statusLabel } from './status';
 
 /**
@@ -17,6 +19,14 @@ import { statusLabel } from './status';
 export function ExecutionReportPage() {
   const { id = '' } = useParams();
   const { data, isPending, error } = useExecution(id);
+  const photos = useMemo(() => (data ? collectPhotos(data) : []), [data]);
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set());
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+  const photoState = photoLoadState(photos, loaded, failed);
+  const settle = (photoId: string, ok: boolean) => {
+    const add = (set: ReadonlySet<string>) => (set.has(photoId) ? set : new Set(set).add(photoId));
+    (ok ? setLoaded : setFailed)(add);
+  };
 
   return (
     <div data-force-light className="min-h-dvh bg-canvas print:bg-white">
@@ -33,11 +43,23 @@ export function ExecutionReportPage() {
             >
               <Icon name="download" size={16} /> Baixar Markdown
             </a>
-            <Button variant="primary" size="sm" icon="printer" onClick={() => window.print()}>
-              Imprimir ou salvar PDF
+            <Button
+              variant="primary"
+              size="sm"
+              icon="printer"
+              loading={photoState.pending > 0}
+              onClick={() => window.print()}
+            >
+              {photoState.pending > 0 ? 'Carregando fotos…' : 'Imprimir ou salvar PDF'}
             </Button>
           </div>
         </div>
+        {photoState.failed > 0 && (
+          <p role="alert" className="bg-important-soft px-4 py-2 text-center text-[13px]">
+            {plural(photoState.failed, 'foto não carregou', 'fotos não carregaram')}. Recarregue a
+            página antes de imprimir, ou o relatório sairá sem elas.
+          </p>
+        )}
       </div>
 
       <div className="mx-auto max-w-[820px] px-4 py-10 print:px-0 print:py-0">
@@ -46,7 +68,7 @@ export function ExecutionReportPage() {
         ) : error || !data ? (
           <ErrorNotice message={errorMessage(error)} />
         ) : (
-          <Report execution={data} />
+          <Report execution={data} photos={photos} onPhotoSettled={settle} />
         )}
       </div>
     </div>
@@ -68,7 +90,16 @@ function mark(item: ChecklistItemDto, view: ExecutionItemViewDto) {
   return { icon: 'x' as const, className: 'text-critical', label: 'Pendente' };
 }
 
-function Report({ execution: e }: { execution: ExecutionDto }) {
+function Report({
+  execution: e,
+  photos,
+  onPhotoSettled,
+}: {
+  execution: ExecutionDto;
+  photos: readonly ReportPhoto[];
+  onPhotoSettled: (photoId: string, ok: boolean) => void;
+}) {
+  const photoById = new Map(photos.map((p) => [p.id, p]));
   const vars = new Map(e.snapshot.variables.map((v) => [v.key, v]));
   const renderVariable = (key: string) => {
     const v = vars.get(key);
@@ -91,6 +122,7 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
     ['Início', formatDateTime(e.startedAt)],
     ['Fim', formatDateTime(e.finishedAt)],
     ['Conferência', `${e.progress.resolved} de ${e.progress.total} itens (${e.progress.percent}%)`],
+    ['Fotos', photos.length > 0 ? plural(photos.length, 'anexada', 'anexadas') : null],
   ];
 
   return (
@@ -170,24 +202,37 @@ function Report({ execution: e }: { execution: ExecutionDto }) {
                           <p className="footnote">Não se aplica: {view.notApplicableReason}</p>
                         )}
                         {view.evidence.length > 0 && (
-                          <ul className="mt-2 flex flex-wrap gap-2">
-                            {view.evidence.map((file) => (
-                              <li key={file.id}>
-                                <a
-                                  href={`/api/executions/${e.id}/evidence/${file.id}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-2 rounded-control bg-fill p-1.5 text-[12px] text-ink-2"
-                                >
-                                  <img
-                                    src={`/api/executions/${e.id}/evidence/${file.id}`}
-                                    alt={file.fileName}
-                                    className="size-16 rounded object-cover print:size-24"
-                                  />
-                                  <span className="max-w-40 truncate">{file.fileName}</span>
-                                </a>
-                              </li>
-                            ))}
+                          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+                            {view.evidence.map((file) => {
+                              const photo = photoById.get(file.id);
+                              if (!photo) return null;
+                              return (
+                                <li key={file.id} className="break-inside-avoid">
+                                  <figure>
+                                    <a href={photo.url} target="_blank" rel="noreferrer">
+                                      <img
+                                        src={photo.url}
+                                        alt={`Foto ${photo.number}: ${file.fileName}`}
+                                        ref={(img) => {
+                                          if (img?.complete && img.naturalWidth > 0)
+                                            onPhotoSettled(file.id, true);
+                                        }}
+                                        onLoad={() => onPhotoSettled(file.id, true)}
+                                        onError={() => onPhotoSettled(file.id, false)}
+                                        className="max-h-80 w-full rounded-control bg-fill object-contain print:max-h-[9cm]"
+                                      />
+                                    </a>
+                                    <figcaption className="footnote mt-1">
+                                      <span className="font-medium text-ink-2">
+                                        Foto {photo.number} de {photos.length}
+                                      </span>{' '}
+                                      · {formatDateTime(file.createdAt)} ·{' '}
+                                      <span className="break-all">{file.fileName}</span>
+                                    </figcaption>
+                                  </figure>
+                                </li>
+                              );
+                            })}
                           </ul>
                         )}
                       </div>
