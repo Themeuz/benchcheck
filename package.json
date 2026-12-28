@@ -20,6 +20,7 @@
     "db:migrate": "pnpm --filter @benchcheck/api db:migrate",
     "db:push-remote": "pnpm --filter @benchcheck/api db:push-remote",
     "user:create-admin": "pnpm --filter @benchcheck/api user:create-admin",
+    "user:reset-password": "pnpm --filter @benchcheck/api user:reset-password",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
