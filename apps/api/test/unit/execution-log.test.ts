@@ -298,7 +298,14 @@ describe('ExecutionLog — duplicação', () => {
     source.answer('no-license-path', 'home', now);
     source.answer('license', 'yes', now);
 
-    const next = startNext(source);
+    // Na versão nova a pergunta deixou de ser condicional: sem a guarda, a resposta velha entraria.
+    const content = windowsContent();
+    const path = content.categories
+      .flatMap((c) => c.items)
+      .find((i) => i.id === 'no-license-path')!;
+    path.visibleWhen = null;
+
+    const next = startNext(source, snapshotOf(content, 3));
     expect(next.copyDecisionsFrom(source, now)).toBe(1);
     expect(next.snapshotState.itemStates.get('no-license-path')).toBeUndefined();
   });
