@@ -24,4 +24,29 @@ describe('AesGcmSecretCipher', () => {
       /32 bytes/,
     );
   });
+
+  describe('troca de chave', () => {
+    const oldKey = AesGcmSecretCipher.generateKey();
+    const newKey = AesGcmSecretCipher.generateKey();
+    const before = new AesGcmSecretCipher(oldKey).encrypt('segredo');
+
+    it('a chave anterior só decifra: valor antigo abre e é marcado para recifrar', () => {
+      const rotating = new AesGcmSecretCipher(newKey, [oldKey]);
+      expect(rotating.decryptWithInfo(before)).toEqual({ plain: 'segredo', usedCurrentKey: false });
+      expect(rotating.decrypt(before)).toBe('segredo');
+    });
+
+    it('tudo que é cifrado usa a chave atual, nunca a anterior', () => {
+      const rotating = new AesGcmSecretCipher(newKey, [oldKey]);
+      const fresh = rotating.encrypt('novo');
+      expect(rotating.decryptWithInfo(fresh).usedCurrentKey).toBe(true);
+      expect(() => new AesGcmSecretCipher(oldKey).decrypt(fresh)).toThrow(/MASTER_KEY/);
+      expect(new AesGcmSecretCipher(newKey).decrypt(fresh)).toBe('novo');
+    });
+
+    it('sem a chave anterior, o valor antigo deixa de abrir; chave anterior inválida é recusada', () => {
+      expect(() => new AesGcmSecretCipher(newKey).decrypt(before)).toThrow(/MASTER_KEY/);
+      expect(() => new AesGcmSecretCipher(newKey, ['curta'])).toThrow(/MASTER_KEY_PREVIOUS/);
+    });
+  });
 });
