@@ -1,7 +1,10 @@
 import { profileDocumentSchema, type ProfileDocument } from '@benchcheck/contracts';
 import type { FastifyInstance } from 'fastify';
 import { createContainer, type Container } from '../../src/container';
-import { AesGcmSecretCipher } from '../../src/infrastructure/crypto/AesGcmSecretCipher';
+import {
+  AesGcmSecretCipher,
+  type SecretCipher,
+} from '../../src/infrastructure/crypto/AesGcmSecretCipher';
 import { openDatabase, type AppDatabase } from '../../src/infrastructure/persistence/database';
 import type { EvidenceFileStore, PasswordHasher } from '../../src/application/ports';
 import type { WriteQueue } from '../../src/infrastructure/persistence/WriteQueue';
@@ -34,14 +37,19 @@ export interface TestApp {
 
 export async function createTestApp(
   options: BuildAppOptions = {},
-  deps: { hasher?: PasswordHasher; localMode?: boolean; evidenceFiles?: EvidenceFileStore } = {},
+  deps: {
+    hasher?: PasswordHasher;
+    localMode?: boolean;
+    evidenceFiles?: EvidenceFileStore;
+    cipher?: SecretCipher;
+  } = {},
 ): Promise<TestApp> {
   const { db, writes, close } = await openDatabase(':memory:');
   let tick = Date.parse('2026-01-01T10:00:00Z');
   const container = createContainer({
     db,
     writes,
-    cipher: new AesGcmSecretCipher(AesGcmSecretCipher.generateKey()),
+    cipher: deps.cipher ?? new AesGcmSecretCipher(AesGcmSecretCipher.generateKey()),
     clock: { now: () => new Date((tick += 1000)) },
     ids: uuidGenerator,
     settings: { technicianName: 'Técnico Teste' },
