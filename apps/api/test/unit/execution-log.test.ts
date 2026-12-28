@@ -257,3 +257,70 @@ describe('ExecutionLog — autor, reabertura e lixeira', () => {
     log.addNote('n2', 'De volta', null, later);
   });
 });
+
+describe('ExecutionLog — duplicação', () => {
+  const startNext = (source: ExecutionLog, snapshot = snapshotOf(windowsContent(), 2)) =>
+    ExecutionLog.start({
+      id: 'e2',
+      snapshot,
+      asset: { hostname: 'NB-002', assetTag: null, serialNumber: null, model: null },
+      technician: 'Ana',
+      duplicatedFrom: source.snapshotState.asset.hostname,
+      now,
+    });
+
+  it('copia só as respostas das decisões e registra a origem no primeiro evento', () => {
+    const source = start();
+    source.answer('license', 'no', now);
+    source.answer('no-license-path', 'home', now);
+    source.setChecked('domain-join', true, now);
+    source.addNote('n1', 'anotação da outra máquina', null, now);
+
+    const next = startNext(source);
+    expect(next.copyDecisionsFrom(source, now)).toBe(2);
+
+    const states = next.snapshotState.itemStates;
+    expect(states.get('license')?.answerOptionId).toBe('no');
+    expect(states.get('no-license-path')?.answerOptionId).toBe('home');
+    expect(states.get('domain-join')).toBeUndefined();
+    expect(next.snapshotState.notes).toEqual([]);
+    expect(next.snapshotState.events[0]).toMatchObject({
+      type: 'started',
+      detail: 'Perfil "Empresa X" v2 (duplicado de NB-001)',
+    });
+    expect(next.snapshotState.events.filter((e) => e.type === 'answered')).toHaveLength(2);
+    expect(next.snapshotState.status).toBe('in_progress');
+  });
+
+  it('não copia a resposta de uma decisão que estava oculta no original', () => {
+    const source = start();
+    source.answer('license', 'no', now);
+    source.answer('no-license-path', 'home', now);
+    source.answer('license', 'yes', now);
+
+    const next = startNext(source);
+    expect(next.copyDecisionsFrom(source, now)).toBe(1);
+    expect(next.snapshotState.itemStates.get('no-license-path')).toBeUndefined();
+  });
+
+  it('ignora a opção que não existe mais na versão nova do perfil', () => {
+    const source = start();
+    source.answer('license', 'no', now);
+    source.answer('no-license-path', 'escalate', now);
+
+    const content = windowsContent();
+    const decision = content.categories
+      .flatMap((c) => c.items)
+      .find((i) => i.id === 'no-license-path')!;
+    decision.options = decision.options.filter((o) => o.id !== 'escalate');
+
+    const next = startNext(source, snapshotOf(content, 3));
+    expect(next.copyDecisionsFrom(source, now)).toBe(1);
+    expect(next.snapshotState.itemStates.get('no-license-path')).toBeUndefined();
+  });
+
+  it('não copia nada de um original sem respostas', () => {
+    const source = start();
+    expect(startNext(source).copyDecisionsFrom(source, now)).toBe(0);
+  });
+});

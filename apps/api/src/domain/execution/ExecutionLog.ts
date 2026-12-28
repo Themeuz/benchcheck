@@ -42,6 +42,8 @@ export interface StartExecutionParams {
   asset: Asset;
   technician: string;
   createdBy?: string | null;
+  /** Hostname do atendimento de origem, quando este é uma duplicação. */
+  duplicatedFrom?: string;
   now: Date;
 }
 
@@ -93,10 +95,35 @@ export class ExecutionLog {
     log.record(
       'started',
       null,
-      `Perfil "${params.snapshot.name}" v${params.snapshot.version}`,
+      `Perfil "${params.snapshot.name}" v${params.snapshot.version}` +
+        (params.duplicatedFrom ? ` (duplicado de ${params.duplicatedFrom})` : ''),
       params.now,
     );
     return log;
+  }
+
+  /**
+   * Copia as respostas das decisões de outro atendimento, na ordem do checklist, e devolve
+   * quantas foram copiadas. Só entra a resposta que ainda vale: a decisão precisa existir e estar
+   * visível e livre nesta versão, a opção precisa existir e a resposta não pode ter sido de uma
+   * decisão oculta no original. Itens marcados, valores, notas e fotos nunca são copiados.
+   */
+  copyDecisionsFrom(source: ExecutionLog, now: Date): number {
+    let copied = 0;
+    const sourceViews = source.evaluate().views;
+    for (const category of this.state.snapshot.categories) {
+      for (const item of category.items) {
+        if (item.kind !== 'decision') continue;
+        const optionId = source.state.itemStates.get(item.id)?.answerOptionId;
+        if (!optionId || !sourceViews.get(item.id)?.visible) continue;
+        if (!item.options.some((o) => o.id === optionId)) continue;
+        const view = this.evaluate().views.get(item.id);
+        if (!view?.visible || view.locked) continue;
+        this.answer(item.id, optionId, now);
+        copied++;
+      }
+    }
+    return copied;
   }
 
   static restore(state: ExecutionLogState): ExecutionLog {
