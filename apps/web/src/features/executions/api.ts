@@ -4,6 +4,8 @@ import type {
   ListExecutionsQuery,
   SecretValueDto,
   AssetInput,
+  EmailReportInput,
+  EmailReportResultDto,
   StartExecutionInput,
   UpdateExecutionItemInput,
 } from '@benchcheck/contracts';
@@ -148,3 +150,10 @@ export const revealExecutionSecret = (id: string, key: string) =>
   api.get<SecretValueDto>(`/api/executions/${id}/secrets/${key}`).then((r) => r.value);
 
 export const reportUrl = (id: string) => `/api/executions/${id}/report.md`;
+export const reportPdfUrl = (id: string) => `/api/executions/${id}/report.pdf`;
+
+export const useEmailReport = (id: string) =>
+  useMutation({
+    mutationFn: (input: EmailReportInput) =>
+      api.post<EmailReportResultDto>(`/api/executions/${id}/report/email`, input),
+  });
